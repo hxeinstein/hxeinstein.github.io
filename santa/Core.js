@@ -1,0 +1,313 @@
+/**
+ * 산타 되어주기 — 공통 로직 (광장 버전)
+ * Apps Script 서버(Code.js)와 PC 미리보기(web/mock.js)가 같이 쓴다.
+ * db = {
+ *   settings: { adminPw, openAt },
+ *   classes:  [ { id, fight } ],                         fight: 눈싸움 켬(true)/끔(false)
+ *   students: [ { classId, no, code, nick, kind, santaFor } ],
+ *   letters:  [ { id, key, classId, from, to, text, orn, x, y, status, memo, updatedAt } ],
+ *   _dirty:   { settings, classes, students, letters: { classId: true } }
+ * }
+ * 실명은 어디에도 저장하지 않는다. 번호와 닉네임만 쓴다.
+ * 트리에 걸린 오너먼트에는 보낸 사람·받는 사람을 싣지 않는다(무작위 key만). 받는 사람은 25일에 자기 것만 안다.
+ */
+var SANTA = (function () {
+  var ADJ = ['반짝이는', '포근한', '졸린', '수줍은', '따끈한', '신난', '용감한', '꼬마', '행복한', '씩씩한',
+    '달콤한', '몽글몽글', '노래하는', '춤추는', '말랑한', '반가운', '엉뚱한', '다정한', '뽀송한', '깜찍한',
+    '하얀', '빨간코', '설레는', '느긋한', '방울방울', '보들보들', '콧노래', '눈부신', '꿈꾸는', '두근두근'];
+  var NOUN = ['루돌프', '눈사람', '진저쿠키', '순록', '코코아', '산타', '요정', '썰매', '눈송이', '종소리',
+    '양말', '트리', '별', '선물상자', '캔디케인', '장갑', '목도리', '펭귄', '북극곰', '호두까기',
+    '촛불', '리스', '호빵', '군고구마', '붕어빵', '벙어리장갑', '눈썰매', '오너먼트', '케이크', '마시멜로'];
+  var KINDS = ['snowman', 'reindeer', 'penguin', 'gingerbread', 'polarbear', 'elf', 'bunny', 'fox'];
+  var ORNS = ['ball', 'bell', 'star', 'cane', 'cookie', 'sock'];
+  var MIN_LEN = 10, MAX_LEN = 600;
+  var HOLD = '보류', OK = '정상', EDITED = '수정됨';
+
+  function fail(msg) { throw new Error(msg); }
+  function dirty(db, key, classId) {
+    db._dirty = db._dirty || {};
+    if (key === 'letters') { db._dirty.letters = db._dirty.letters || {}; db._dirty.letters[classId] = true; }
+    else db._dirty[key] = true;
+  }
+  function byNo(a, b) { return a.no - b.no; }
+  function classStudents(db, classId) { return db.students.filter(function (s) { return s.classId === classId; }).sort(byNo); }
+  function classLetters(db, classId) { return db.letters.filter(function (l) { return l.classId === classId; }); }
+  function findClass(db, id) { for (var i = 0; i < db.classes.length; i++) if (db.classes[i].id === id) return db.classes[i]; return null; }
+  function findStudent(db, classId, no) {
+    for (var i = 0; i < db.students.length; i++) { var s = db.students[i]; if (s.classId === classId && s.no === no) return s; }
+    return null;
+  }
+  function requireStudent(db, code) {
+    code = String(code || '').trim();
+    for (var i = 0; i < db.students.length; i++) if (String(db.students[i].code) === code) return db.students[i];
+    fail('비밀 코드가 맞지 않아요. 쪽지를 다시 확인해 주세요.');
+  }
+  function requireReady(db, code) {
+    var s = requireStudent(db, code);
+    if (!s.nick || !s.kind) fail('먼저 닉네임과 캐릭터를 정해 주세요.');
+    return s;
+  }
+  function requireAdmin(db, pw) {
+    if (!db.settings.adminPw || String(pw || '').trim() !== String(db.settings.adminPw)) fail('선생님 비밀번호가 맞지 않아요.');
+  }
+  function isOpen(db, now) { var t = new Date(db.settings.openAt).getTime(); return !isNaN(t) && now.getTime() >= t; }
+  function validNick(nick) { var p = String(nick || '').split(' '); return p.length === 2 && ADJ.indexOf(p[0]) >= 0 && NOUN.indexOf(p[1]) >= 0; }
+  function takenNicks(db, classId) {
+    return db.students.filter(function (s) { return s.nick && s.classId === classId; }).map(function (s) { return s.nick; });
+  }
+  function wroteSanta(db, s) {
+    return !!(s.santaFor && db.letters.some(function (l) { return l.classId === s.classId && l.from === s.no && l.to === s.santaFor; }));
+  }
+  function randKey(db) {
+    var used = {}; db.letters.forEach(function (l) { used[l.key] = 1; });
+    for (var t = 0; t < 1000; t++) { var k = Math.random().toString(36).slice(2, 8); if (k.length === 6 && !used[k]) return k; }
+    return String(Date.now());
+  }
+  function newCode(db) {
+    var used = {};
+    db.students.forEach(function (s) { used[String(s.code)] = true; });
+    used[String(db.settings.adminPw)] = true;
+    for (var tries = 0; tries < 20000; tries++) { var c = String(1000 + Math.floor(Math.random() * 9000)); if (!used[c]) return c; }
+    fail('비밀 코드를 더 만들 수 없어요.');
+  }
+  function num(v, lo, hi) { v = Number(v); return isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : null; }
+
+  // ---------- 학생 ----------
+  function login(db, a) {
+    var s = requireStudent(db, a.code);
+    var ready = !!(s.nick && s.kind);
+    return { classId: s.classId, no: s.no, nick: s.nick || '', kind: s.kind || '', ready: ready,
+      words: s.nick ? null : { adj: ADJ, noun: NOUN }, taken: s.nick ? null : takenNicks(db, s.classId), kinds: KINDS };
+  }
+
+  // 닉네임과 캐릭터를 함께 정한다. 닉네임은 한 번 정하면 못 바꾸지만, 캐릭터는 다시 고를 수 있다.
+  function claimNickname(db, a) {
+    var s = requireStudent(db, a.code);
+    var kind = KINDS.indexOf(a.kind) >= 0 ? a.kind : fail('캐릭터를 골라 주세요.');
+    if (!s.nick) {
+      var nick = String(a.nick || '').trim();
+      if (!validNick(nick)) fail('↻ 버튼으로 나온 닉네임만 고를 수 있어요.');
+      if (takenNicks(db, s.classId).indexOf(nick) >= 0) fail('앗, 이미 다른 친구가 고른 닉네임이에요! ↻ 다시 골라 주세요.');
+      s.nick = nick;
+    }
+    s.kind = kind;
+    dirty(db, 'students');
+    return { nick: s.nick, kind: s.kind };
+  }
+
+  // 광장에 필요한 모든 것
+  function plaza(db, a, now) {
+    var me = requireReady(db, a.code);
+    var cls = findClass(db, me.classId) || { fight: true };
+    var students = classStudents(db, me.classId), letters = classLetters(db, me.classId);
+    var open = isOpen(db, now);
+    var target = me.santaFor ? findStudent(db, me.classId, me.santaFor) : null;
+    var withSanta = students.filter(function (s) { return s.santaFor; });
+    return {
+      classId: me.classId, open: open, openAt: db.settings.openAt, now: now.toISOString(), fight: cls.fight !== false,
+      me: { no: me.no, nick: me.nick, kind: me.kind, santaDone: wroteSanta(db, me) },
+      santaFor: target ? { no: target.no, nick: target.nick || '', kind: target.kind || '' } : null,
+      santaTotal: withSanta.length,
+      santaDoneCount: withSanta.filter(function (s) { return wroteSanta(db, s); }).length,
+      // 친구 목록: 번호·닉네임·캐릭터·산타 편지 다 썼는지(눈 놀이 열림)
+      students: students.map(function (s) {
+        return { no: s.no, nick: s.nick || '', kind: s.kind || '', santaDone: wroteSanta(db, s) };
+      }),
+      // 트리에 걸린 오너먼트. 누가 누구에게 썼는지는 싣지 않는다. 25일부터 나에게 온 것만 forMe 표시.
+      ornaments: letters.filter(function (l) { return l.x != null && l.x !== ''; }).map(function (l) {
+        var o = { key: l.key, x: Number(l.x), y: Number(l.y), orn: l.orn || 'ball', mine: l.from === me.no };
+        if (open && l.to === me.no && l.status !== HOLD) o.forMe = true;
+        return o;
+      }),
+      // 내가 쓴 편지 (고치기·아직 안 건 것 이어 걸기·선생님 부탁 보기)
+      myLetters: letters.filter(function (l) { return l.from === me.no; }).map(function (l) {
+        var to = findStudent(db, me.classId, l.to);
+        return { to: l.to, toNick: to ? to.nick : '', text: l.text, orn: l.orn || 'ball', hung: l.x != null && l.x !== '',
+          status: l.status, memo: l.status === HOLD ? l.memo : '', santa: l.to === me.santaFor };
+      })
+    };
+  }
+
+  function saveLetter(db, a, now) {
+    var me = requireReady(db, a.code);
+    if (isOpen(db, now)) fail('편지가 이미 열렸어요. 이제는 쓰거나 고칠 수 없어요.');
+    var to = Number(a.to);
+    if (to === me.no) fail('나에게는 편지를 쓸 수 없어요.');
+    var target = findStudent(db, me.classId, to);
+    if (!target) fail('그 번호의 친구가 없어요.');
+    var text = String(a.text || '').replace(/\r\n/g, '\n').trim();
+    if (text.length < MIN_LEN) fail('편지를 ' + MIN_LEN + '자 이상 써 주세요.');
+    if (text.length > MAX_LEN) fail('편지는 ' + MAX_LEN + '자까지 쓸 수 있어요.');
+    var orn = ORNS.indexOf(a.orn) >= 0 ? a.orn : ORNS[0];
+    var id = me.classId + '_' + me.no + '_' + to, letter = null;
+    for (var i = 0; i < db.letters.length; i++) if (db.letters[i].id === id) letter = db.letters[i];
+    if (letter) {
+      letter.text = text; letter.orn = orn;
+      if (letter.status === HOLD) letter.status = EDITED;
+      letter.updatedAt = now.toISOString();
+    } else {
+      letter = { id: id, key: randKey(db), classId: me.classId, from: me.no, to: to, text: text, orn: orn, x: null, y: null,
+        status: OK, memo: '', updatedAt: now.toISOString() };
+      db.letters.push(letter);
+    }
+    dirty(db, 'letters', me.classId);
+    return { ok: true, to: to, hung: letter.x != null && letter.x !== '', santaDone: wroteSanta(db, me) };
+  }
+
+  // 들고 있던 편지 오너먼트를 트리에 건다 (자리만 저장)
+  function hangLetter(db, a, now) {
+    var me = requireReady(db, a.code);
+    if (isOpen(db, now)) fail('편지가 이미 열렸어요.');
+    var id = me.classId + '_' + me.no + '_' + Number(a.to), letter = null;
+    for (var i = 0; i < db.letters.length; i++) if (db.letters[i].id === id) letter = db.letters[i];
+    if (!letter) fail('먼저 편지를 써 주세요.');
+    var x = num(a.x, 0, 5000), y = num(a.y, 0, 4000);
+    if (x == null || y == null) fail('달 자리가 이상해요.');
+    letter.x = x; letter.y = y;
+    if (!letter.key) letter.key = randKey(db);
+    dirty(db, 'letters', me.classId);
+    return { ok: true, key: letter.key, santaDone: wroteSanta(db, me) };
+  }
+
+  function inbox(db, a, now) {
+    var me = requireReady(db, a.code);
+    var mine = classLetters(db, me.classId).filter(function (l) { return l.to === me.no && l.status !== HOLD; });
+    if (!isOpen(db, now)) return { open: false, openAt: db.settings.openAt };
+    return { open: true, letters: mine.map(function (l) {
+      var from = findStudent(db, me.classId, l.from);
+      var isSanta = !!(from && from.santaFor === me.no); // 배정된 산타의 편지는 보낸 사람을 숨긴다
+      var out = { key: l.key || '', text: l.text, orn: l.orn || 'ball', isSanta: isSanta, hung: l.x != null && l.x !== '' };
+      if (!isSanta && from) { out.fromNo = from.no; out.fromNick = from.nick || ''; out.fromKind = from.kind || ''; }
+      return out;
+    }) };
+  }
+
+  // ---------- 선생님 ----------
+  function adminData(db, a, now) {
+    requireAdmin(db, a.pw);
+    return { openAt: db.settings.openAt, open: isOpen(db, now), now: now.toISOString(), classes: db.classes.map(function (c) {
+      var students = classStudents(db, c.id), letters = classLetters(db, c.id);
+      return { id: c.id, fight: c.fight !== false,
+        students: students.map(function (s) {
+          return { no: s.no, code: s.code, nick: s.nick || '', kind: s.kind || '', santaFor: s.santaFor || null,
+            wroteSanta: wroteSanta(db, s), received: letters.filter(function (l) { return l.to === s.no; }).length,
+            sent: letters.filter(function (l) { return l.from === s.no; }).length };
+        }),
+        letters: letters.map(function (l) {
+          var f = findStudent(db, c.id, l.from), t = findStudent(db, c.id, l.to);
+          return { id: l.id, from: l.from, fromNick: f ? f.nick : '', to: l.to, toNick: t ? t.nick : '',
+            isSanta: !!(f && f.santaFor === l.to), text: l.text, orn: l.orn || 'ball', hung: l.x != null && l.x !== '',
+            status: l.status, memo: l.memo, updatedAt: l.updatedAt };
+        }).sort(function (x, y) { return x.to - y.to || x.from - y.from; })
+      };
+    }) };
+  }
+
+  function addClass(db, a) {
+    requireAdmin(db, a.pw);
+    var id = String(a.classId || '').trim();
+    if (!/^[0-9A-Za-z가-힣\-]{1,10}$/.test(id)) fail('반 이름은 1-3처럼 10자 안으로 써 주세요.');
+    var count = Number(a.count);
+    if (!(count >= 2 && count <= 40)) fail('학생 수는 2~40명으로 넣어 주세요.');
+    if (!findClass(db, id)) { db.classes.push({ id: id, fight: true }); dirty(db, 'classes'); dirty(db, 'letters', id); }
+    var added = 0;
+    for (var no = 1; no <= count; no++) {
+      if (!findStudent(db, id, no)) { db.students.push({ classId: id, no: no, code: newCode(db), nick: '', kind: '', santaFor: null }); added++; }
+    }
+    if (added) dirty(db, 'students');
+    return { added: added };
+  }
+
+  function assignSanta(db, a) {
+    requireAdmin(db, a.pw);
+    var list = classStudents(db, a.classId);
+    if (list.length < 2) fail('학생이 2명 이상이어야 배정할 수 있어요.');
+    var started = list.some(function (s) { return wroteSanta(db, s); });
+    if (started && !a.force) fail('벌써 산타 편지를 쓴 학생이 있어요. 다시 섞지 말고 두 학생 짝 바꾸기를 써 주세요.');
+    // 섞은 뒤 한 줄로 이어 붙이면 모두 정확히 1명에게 쓰고 1명에게 받으며, 자기 자신은 안 뽑힌다.
+    var order = list.slice();
+    for (var i = order.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = order[i]; order[i] = order[j]; order[j] = t; }
+    for (var k = 0; k < order.length; k++) order[k].santaFor = order[(k + 1) % order.length].no;
+    dirty(db, 'students');
+    return { ok: true };
+  }
+
+  // 두 학생이 맡은 친구를 서로 바꾼다 (전학·결석 등). 둘 다 아직 산타 편지를 안 썼을 때만.
+  function swapSanta(db, a) {
+    requireAdmin(db, a.pw);
+    var x = findStudent(db, a.classId, Number(a.a)), y = findStudent(db, a.classId, Number(a.b));
+    if (!x || !y || x === y) fail('바꿀 두 학생을 골라 주세요.');
+    if (!x.santaFor || !y.santaFor) fail('먼저 산타 배정을 해 주세요.');
+    if (x.santaFor === y.no || y.santaFor === x.no) fail('이 두 학생은 바꾸면 자기 자신을 맡게 돼요. 다른 학생과 바꿔 주세요.');
+    if (wroteSanta(db, x) || wroteSanta(db, y)) fail('이미 산타 편지를 쓴 학생은 짝을 바꿀 수 없어요.');
+    var t = x.santaFor; x.santaFor = y.santaFor; y.santaFor = t;
+    dirty(db, 'students');
+    return { ok: true, a: { no: x.no, santaFor: x.santaFor }, b: { no: y.no, santaFor: y.santaFor } };
+  }
+
+  function setLetterStatus(db, a) {
+    requireAdmin(db, a.pw);
+    var status = [OK, HOLD].indexOf(a.status) >= 0 ? a.status : fail('상태 값이 이상해요.');
+    for (var i = 0; i < db.letters.length; i++) {
+      var l = db.letters[i];
+      if (l.id === a.id) {
+        l.status = status; l.memo = status === HOLD ? String(a.memo || '').slice(0, 100) : '';
+        dirty(db, 'letters', l.classId); return { ok: true };
+      }
+    }
+    fail('편지를 찾지 못했어요.');
+  }
+
+  function resetNickname(db, a) {
+    requireAdmin(db, a.pw);
+    var s = findStudent(db, a.classId, Number(a.no));
+    if (!s) fail('학생을 찾지 못했어요.');
+    s.nick = ''; dirty(db, 'students');
+    return { ok: true };
+  }
+
+  function setOpenAt(db, a) {
+    requireAdmin(db, a.pw);
+    var v = String(a.openAt || '');
+    if (isNaN(new Date(v).getTime())) fail('날짜 형식이 이상해요.');
+    db.settings.openAt = v; dirty(db, 'settings');
+    return { ok: true };
+  }
+
+  function setFight(db, a) {
+    requireAdmin(db, a.pw);
+    var c = findClass(db, a.classId) || fail('반을 찾지 못했어요.');
+    c.fight = !!a.on; dirty(db, 'classes');
+    return { ok: true, fight: c.fight };
+  }
+
+  var ACTIONS = {
+    login: login, claimNickname: claimNickname, plaza: plaza, saveLetter: saveLetter, hangLetter: hangLetter, inbox: inbox,
+    adminData: adminData, addClass: addClass, assignSanta: assignSanta, swapSanta: swapSanta,
+    setLetterStatus: setLetterStatus, resetNickname: resetNickname, setOpenAt: setOpenAt, setFight: setFight
+  };
+  var WRITES = { claimNickname: 1, saveLetter: 1, hangLetter: 1, addClass: 1, assignSanta: 1, swapSanta: 1,
+    setLetterStatus: 1, resetNickname: 1, setOpenAt: 1, setFight: 1 };
+
+  return {
+    run: function (db, action, args, now) {
+      if (!ACTIONS[action]) fail('알 수 없는 요청이에요.');
+      return ACTIONS[action](db, args || {}, now || new Date());
+    },
+    isWrite: function (action) { return !!WRITES[action]; },
+    newAdminPw: function () { return String(100000 + Math.floor(Math.random() * 900000)); },
+    // 실시간(Live)에서 비밀 코드로 학생을 찾을 때 쓰는 명단
+    roster: function (db) {
+      var who = {}, classes = {};
+      db.students.forEach(function (s) {
+        if (!s.nick || !s.kind) return;
+        who[s.code] = [s.classId, s.no];
+        (classes[s.classId] = classes[s.classId] || []).push(s.no);
+      });
+      var fight = {}; db.classes.forEach(function (c) { fight[c.id] = c.fight !== false; });
+      return { who: who, classes: classes, fight: fight };
+    },
+    KINDS: KINDS, ORNS: ORNS
+  };
+})();
+if (typeof module !== 'undefined') module.exports = SANTA;
