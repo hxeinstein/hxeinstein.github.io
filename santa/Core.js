@@ -3,7 +3,7 @@
  * Apps Script 서버(Code.js)와 PC 미리보기(web/mock.js)가 같이 쓴다.
  * db = {
  *   settings: { adminPw, openAt },
- *   classes:  [ { id, fight } ],                         fight: 눈싸움 켬(true)/끔(false)
+ *   classes:  [ { id, fight, skip } ],    fight: 눈싸움 켬(true)/끔(false), skip: 결번(전출·제적) 번호들 [3, 15]
  *   students: [ { classId, no, code, nick, kind, santaFor } ],
  *   letters:  [ { id, key, classId, from, to, text, orn, x, y, status, memo, updatedAt } ],
  *   _dirty:   { settings, classes, students, letters: { classId: true } }
@@ -30,7 +30,15 @@ var SANTA = (function () {
     else db._dirty[key] = true;
   }
   function byNo(a, b) { return a.no - b.no; }
-  function classStudents(db, classId) { return db.students.filter(function (s) { return s.classId === classId; }).sort(byNo); }
+  function skipOf(db, classId) { var c = findClass(db, classId); return (c && c.skip) || []; }
+  function isSkipped(db, s) { return skipOf(db, s.classId).indexOf(s.no) >= 0; }
+  // 결번(전출·제적) 학생은 반 명단에서 아예 뺀다
+  function classStudents(db, classId) { var sk = skipOf(db, classId); return db.students.filter(function (s) { return s.classId === classId && sk.indexOf(s.no) < 0; }).sort(byNo); }
+  function parseSkip(v) {
+    var arr = Array.isArray(v) ? v : String(v || '').split(/[^0-9]+/);
+    var out = []; arr.forEach(function (x) { var n = Number(x); if (n >= 1 && n <= 99 && out.indexOf(n) < 0) out.push(n); });
+    return out.sort(function (a, b) { return a - b; });
+  }
   function classLetters(db, classId) { return db.letters.filter(function (l) { return l.classId === classId; }); }
   function findClass(db, id) { for (var i = 0; i < db.classes.length; i++) if (db.classes[i].id === id) return db.classes[i]; return null; }
   function findStudent(db, classId, no) {
@@ -39,7 +47,10 @@ var SANTA = (function () {
   }
   function requireStudent(db, code) {
     code = String(code || '').trim();
-    for (var i = 0; i < db.students.length; i++) if (String(db.students[i].code) === code) return db.students[i];
+    for (var i = 0; i < db.students.length; i++) if (String(db.students[i].code) === code) {
+      if (isSkipped(db, db.students[i])) fail('지금은 쓸 수 없는 번호예요. 선생님께 여쭤봐 주세요.');
+      return db.students[i];
+    }
     fail('비밀 코드가 맞지 않아요. 쪽지를 다시 확인해 주세요.');
   }
   function requireReady(db, code) {
@@ -187,7 +198,7 @@ var SANTA = (function () {
     requireAdmin(db, a.pw);
     return { openAt: db.settings.openAt, open: isOpen(db, now), now: now.toISOString(), classes: db.classes.map(function (c) {
       var students = classStudents(db, c.id), letters = classLetters(db, c.id);
-      return { id: c.id, fight: c.fight !== false,
+      return { id: c.id, fight: c.fight !== false, skip: c.skip || [],
         students: students.map(function (s) {
           return { no: s.no, code: s.code, nick: s.nick || '', kind: s.kind || '', santaFor: s.santaFor || null,
             wroteSanta: wroteSanta(db, s), received: letters.filter(function (l) { return l.to === s.no; }).length,
@@ -220,8 +231,16 @@ var SANTA = (function () {
 
   function assignSanta(db, a) {
     requireAdmin(db, a.pw);
+    var c = findClass(db, a.classId) || fail('반을 찾지 못했어요.');
+    if (a.skip != null) {
+      var all = db.students.filter(function (s) { return s.classId === c.id; }).map(function (s) { return s.no; });
+      var sk = parseSkip(a.skip), bad = sk.filter(function (n) { return all.indexOf(n) < 0; });
+      if (bad.length) fail(bad.join(', ') + '번은 이 반에 없는 번호예요.');
+      c.skip = sk; dirty(db, 'classes');
+      db.students.forEach(function (s) { if (s.classId === c.id && sk.indexOf(s.no) >= 0) s.santaFor = null; });
+    }
     var list = classStudents(db, a.classId);
-    if (list.length < 2) fail('학생이 2명 이상이어야 배정할 수 있어요.');
+    if (list.length < 2) fail('결번을 빼고 학생이 2명 이상이어야 배정할 수 있어요.');
     var started = list.some(function (s) { return wroteSanta(db, s); });
     if (started && !a.force) fail('벌써 산타 편지를 쓴 학생이 있어요. 다시 섞지 말고 두 학생 짝 바꾸기를 써 주세요.');
     // 섞은 뒤 한 줄로 이어 붙이면 모두 정확히 1명에게 쓰고 1명에게 받으며, 자기 자신은 안 뽑힌다.
@@ -300,7 +319,7 @@ var SANTA = (function () {
     roster: function (db) {
       var who = {}, classes = {};
       db.students.forEach(function (s) {
-        if (!s.nick || !s.kind) return;
+        if (!s.nick || !s.kind || isSkipped(db, s)) return;
         who[s.code] = [s.classId, s.no];
         (classes[s.classId] = classes[s.classId] || []).push(s.no);
       });

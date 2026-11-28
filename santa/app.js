@@ -1344,9 +1344,10 @@ function renderClassPanel(c) {
     '<div class="t-tools"><button class="small ' + (c.fight ? 'fight-on' : 'gray') + '" id="fightBtn">❄️ 눈싸움 ' + (c.fight ? '켜짐 → 끄기' : '꺼짐 → 켜기') + '</button></div>' +
     '<p class="muted" style="margin:6px 0 0">눈싸움을 꺼도 눈사람 만들기는 돼요. 산타 편지를 다 쓴 학생만 눈 놀이를 할 수 있어요.</p></div>';
   h += '<div><h3 style="margin:4px 0 8px">🎅 산타 배정 · 🖨️ 쪽지</h3>' +
+    '<div class="t-tools" style="margin:0 0 8px"><b class="jua">결번</b><input id="skipInput" placeholder="예: 3, 15 (없으면 비움)" value="' + esc((c.skip || []).join(', ')) + '" style="flex:1;min-width:140px;font-size:16px;padding:8px"></div>' +
     '<div class="row" style="flex-wrap:wrap"><button class="small" id="assignBtn">' + (assigned ? '산타 다시 배정' : '산타 배정하기') + '</button>' +
     '<button class="small green" id="printBtn">비밀 코드 쪽지 인쇄</button></div>' +
-    '<p class="muted">반을 만든 뒤 바로 배정해도 돼요. 모두가 한 명에게 꼭 쓰고, 한 명에게서 꼭 받아요. 자기 자신은 안 뽑혀요.</p>' +
+    '<p class="muted">결번(전출·제적)만 적어요. 결석생은 빼지 말고 나중에 링크를 주면 돼요. 결번을 뺀 학생끼리 모두 한 명에게 꼭 쓰고, 한 명에게서 꼭 받아요.' + ((c.skip || []).length ? ' <b>지금 결번: ' + c.skip.join(', ') + '번</b> (명단·편지 목록에서 빠져요)' : '') + '</p>' +
     (assigned ? '<div class="t-tools"><b class="jua">🔁 두 학생 짝 바꾸기</b><select id="swA">' + opts + '</select><select id="swB">' + opts + '</select><button class="small" id="swapBtn">바꾸기</button></div>' +
       '<p class="muted" style="margin:4px 0 0">전학·결석 등으로 맡은 친구를 바꿀 때 써요. 이미 산타 편지를 쓴 학생은 바꿀 수 없어요.</p>' : '') + '</div>';
   h += '</div>';
@@ -1378,7 +1379,9 @@ function renderClassPanel(c) {
   $('classPanel').innerHTML = h;
   $('assignBtn').onclick = function () {
     if (assigned && !confirm('산타를 다시 배정할까요? 학생들의 “너는 ○번 친구의 산타!”가 모두 바뀌어요.')) return;
-    adminDo('assignSanta', { classId: c.id }, '산타 배정을 마쳤어요! 🎅');
+    var skip = $('skipInput').value.trim();
+    if (skip && !confirm('결번 ' + skip + '번을 빼고 배정할까요? 이 번호는 광장과 친구 목록에서 빠져요.')) return;
+    adminDo('assignSanta', { classId: c.id, skip: skip }, '산타 배정을 마쳤어요! 🎅');
   };
   $('printBtn').onclick = function () { printSlips(c); };
   $('fightBtn').onclick = function () { adminDo('setFight', { classId: c.id, on: !c.fight }, c.fight ? '눈싸움을 껐어요. 학생 화면에 곧 반영돼요.' : '눈싸움을 켰어요.'); };
