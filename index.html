@@ -433,6 +433,10 @@
     });
   }
 
+  function extraBox(x) {
+    var dt = el('details'); dt.appendChild(el('summary', '', x.summary)); dt.appendChild(copyBox(x.text)); return dt;
+  }
+
   function renderTraining(id) {
     var t = TRAININGS.filter(function (x) { return x.id === id; })[0] || TRAININGS[0];
     renderSchoolTabs(t.id);
@@ -495,11 +499,13 @@
         sc.appendChild(el('div', 'file', '준비 파일: ' + s.file));
         sc.appendChild(copyBox(s.text));
         sc.appendChild(el('div', 'look', s.look));
+        if (s.extra) sc.appendChild(extraBox(s.extra)); // 장면에 딸린 접어 둔 상자
+        // 접어 둔 상자(extra)에 scene 번호가 있으면 그 장면 카드 안에 붙인다
+        if (p.extra && p.extra.scene != null && String(p.extra.scene) === String(s.n)) sc.appendChild(extraBox(p.extra));
         c.appendChild(sc);
       });
-      if (p.extra) {
-        var dt = el('details'); dt.appendChild(el('summary', '', p.extra.summary)); dt.appendChild(copyBox(p.extra.text)); c.appendChild(dt);
-      }
+      var placed = p.extra && p.extra.scene != null && (p.scenes || []).some(function (s) { return String(s.n) === String(p.extra.scene); });
+      if (p.extra && !placed) c.appendChild(extraBox(p.extra));
       if (p.after) c.appendChild(el('p', 'note', p.after));
       if (p.copies) p.copies.forEach(function (x) { c.appendChild(copyBox(x)); });
       if (p.note) c.appendChild(el('p', 'note', p.note));
