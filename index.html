@@ -236,7 +236,7 @@
   </div>
 </div>
 
-<script src="data.js?v=2"></script>
+<script>/* 고친 내용이 바로 보이도록 data.js는 매번 새로 받기 */ document.write('<script src="data.js?t=' + Date.now() + '"><\/script>');</script>
 <script>
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   var IG = 'https://www.instagram.com/' + PROFILE.instagram + '/';
