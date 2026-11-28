@@ -10,7 +10,7 @@
 
 ## 연수 전용 주소
 참여자에게는 그 학교 자료만 보이는 주소를 알려 줍니다.
-- 국원고: https://hxeinstein.github.io/?s=gugwon
+- 국원고: https://hxeinstein.github.io/?s=gukwon
 - 이 주소로 열면 웹앱 탭과 다른 학교 탭이 숨겨집니다.
 - 지금은 `listed: false`라서 첫 화면에 '강의 자료' 탭이 아예 안 보이고, 전용 주소로만 열립니다. `true`로 바꾸면 첫 화면 탭에 나옵니다.
 - 연수 자료(글 내용과 zip)는 암호로 잠겨 있습니다. 저장소에는 잠긴 파일(`data.js`의 locked 값, `*.zip.enc`)만 올라가서, 암호를 모르면 GitHub 저장소를 직접 봐도 읽거나 풀 수 없습니다.

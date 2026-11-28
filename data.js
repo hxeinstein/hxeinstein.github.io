@@ -7,7 +7,7 @@
      원래 내용을 암호화한 것이라 여기서 직접 고칠 수 없습니다.
      연수 내용을 고치거나 더할 때는 클로드에게 원본과 암호를 주고 다시 잠가 달라고 합니다.
    - 연수 참여자에게는 전용 주소를 알려 줍니다: 사이트주소/?s=학교id
-     (예: https://hxeinstein.github.io/?s=gugwon)
+     (예: https://hxeinstein.github.io/?s=gukwon)
    ========================================================= */
 
 var PROFILE = {
@@ -44,7 +44,7 @@ var APPS = [
 
 var TRAININGS = [
   {
-    "id": "gugwon",
+    "id": "gukwon",
     "listed": false,
     "locked": {
       "salt": "vLdgtImhAc9YVTPbUj/31A==",
