@@ -681,9 +681,10 @@
   // 배경: img/bg_<이름>.jpg → 그 배경 그림을 통째로 바꿈. 새벽 언덕은 밤(bg_dawn_night)·아침(bg_dawn_day) 두 장을 겹침
   let dawnImg = false;
   const loadImg = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i.src); i.onerror = () => ok(null); i.src = src; });
-  ['room','grass','river','forest','jungle','ice','barn','night'].forEach(id => loadImg(`img/bg_${id}.jpg`).then(src => {
-    if (src) document.getElementById('sc-' + id).innerHTML = `<image href="${src}" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>`;
-  }));
+  const setSceneImg = (id, src) => { document.getElementById('sc-' + id).innerHTML = `<image href="${src}" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>`; };
+  ['room','grass','river','forest','jungle','ice','barn'].forEach(id => loadImg(`img/bg_${id}.jpg`).then(src => { if (src) setSceneImg(id, src); }));
+  // 졸린 알 밤하늘: bg_night.jpg가 없으면 새벽 언덕의 밤 그림을 같이 씀
+  Promise.all([loadImg('img/bg_night.jpg'), loadImg('img/bg_dawn_night.jpg')]).then(([a, b]) => { if (a || b) setSceneImg('night', a || b); });
   Promise.all([loadImg('img/bg_dawn_night.jpg'), loadImg('img/bg_dawn_day.jpg')]).then(([n, d]) => {
     if (!n || !d) return;
     document.getElementById('sc-dawn').innerHTML = `<image href="${d}" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>` +
