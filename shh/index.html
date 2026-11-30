@@ -212,6 +212,8 @@
   #bgMenu.on{display:grid}
   #bgMenu button{border:2px solid transparent;background:none;border-radius:12px;padding:4px;cursor:pointer;font:inherit;font-size:14px;color:var(--ink)}
   #bgMenu button svg{width:150px;height:84px;border-radius:9px;display:block;margin-bottom:4px}
+  #bgMenu .mh{grid-column:1/-1;font-size:14px;color:var(--muted,#7d6a55);padding:2px 4px 0}
+  #bgMenu .eggPick img{width:150px;height:84px;object-fit:contain;display:block;margin-bottom:4px;background:#f3ece0;border-radius:9px;padding:6px 0}
   #bgMenu button.sel{border-color:#6f5d49;background:#f6efe2}
   #bgMenu button:hover{background:#f6efe2}
 
@@ -497,7 +499,7 @@
 <!-- ===== 설정 화면 ===== -->
 <section id="setup" class="screen on">
   <div class="stage mood-calm" id="setupStage"></div>
-  <button class="bgBtn" id="bgBtn1" title="배경 고르기"><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><use href="#sc-grass" width="1600" height="900"/></svg><span>배경</span></button>
+  <button class="bgBtn" id="bgBtn1" title="배경 고르기"><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><use href="#sc-grass" width="1600" height="900"/></svg><span>배경·알</span></button>
   <div class="setcard paper">
     <h1 class="jua">쉿, 알이 자라요</h1>
     <p class="sub">조용히 공부하면 알이 따뜻하게 자라서 자습이 끝날 때 부화해요.</p>
@@ -553,7 +555,7 @@
     <div class="gbar"><i id="gFill"></i><s style="left:70%"></s><s style="left:85%"></s><s style="left:95%"></s></div>
     <div id="scoreNum">조용 점수 100점</div>
   </div>
-  <button class="bgBtn" id="bgBtn2" title="배경 고르기"><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><use href="#sc-grass" width="1600" height="900"/></svg><span>배경</span></button>
+  <button class="bgBtn" id="bgBtn2" title="배경 고르기"><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><use href="#sc-grass" width="1600" height="900"/></svg><span>배경·알</span></button>
   </div>
 
   <div id="say" class="jua">쉿, 알이 잘 자라고 있어요</div>
@@ -642,9 +644,10 @@
 
   /* ---------- 설정 ---------- */
   const saved = JSON.parse(localStorage.getItem('eggNoise') || '{}');
-  const S = Object.assign({ minutes:45, limit:60, auto:true, sens:3, bg:'grass' }, saved);
+  const S = Object.assign({ minutes:45, limit:60, auto:true, sens:3, bg:'grass', egg:'4' }, saved);
   const save = () => localStorage.setItem('eggNoise', JSON.stringify(S));
   if (TEST && params.get('bg')) S.bg = params.get('bg');
+  if (TEST && params.get('egg')) S.egg = params.get('egg');
 
   /* ---------- 둥지 (배경에 따라 짚·이끼·자갈·눈) ---------- */
   const NEST_BACK = `<g class="nv n-straw"><ellipse cx="150" cy="338" rx="138" ry="34" fill="#a57a4f"/></g>
@@ -671,13 +674,18 @@
       <path d="M20 360 Q150 404 280 360 Q240 386 150 392 Q60 386 20 360Z" fill="#e3edf3"/>
       <g fill="#fff"><circle cx="70" cy="356" r="3"/><circle cx="230" cy="352" r="3"/></g></g>`;
   /* ---------- 제미나이 그림이 있으면 바꿔 쓰기 (없으면 앱 그림) ---------- */
-  // 알 무늬: img/egg.png → 알 모양에 맞춰 입힘. 점박이는 숨김
+  // 알 무늬: img/egg_<번호>.png → 알 모양에 맞춰 입힘. 점박이는 숨김 (선생님이 배경 메뉴에서 고름)
+  const EGGS = [{ id:'1', name:'크림' }, { id:'3', name:'물결' }, { id:'4', name:'별' }, { id:'6', name:'금띠' }];
   let EGG_IMG = null;
   const tex = clip => EGG_IMG ? `<image href="${EGG_IMG}" x="30" y="20" width="240" height="325" preserveAspectRatio="none" clip-path="url(#${clip})"/>` : '';
   const decorateTex = root => root.querySelectorAll('.tex').forEach(g => g.innerHTML = tex('eggClip'));
-  const eggImg = new Image();
-  eggImg.onload = () => { EGG_IMG = eggImg.src; document.body.classList.add('hasEggImg'); decorateTex(document); };
-  eggImg.src = 'img/egg.png';
+  function applyEgg(){
+    const i = new Image(), id = S.egg;
+    i.onload = () => { if (id !== S.egg) return; EGG_IMG = i.src; document.body.classList.add('hasEggImg'); decorateTex(document); };
+    i.onerror = () => { if (id !== S.egg) return; EGG_IMG = null; document.body.classList.remove('hasEggImg'); decorateTex(document); };
+    i.src = 'img/egg_' + id + '.png';
+  }
+  applyEgg();
   // 배경: img/bg_<이름>.jpg → 그 배경 그림을 통째로 바꿈. 새벽 언덕은 밤(bg_dawn_night)·아침(bg_dawn_day) 두 장을 겹침
   let dawnImg = false;
   const loadImg = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i.src); i.onerror = () => ok(null); i.src = src; });
@@ -729,10 +737,11 @@
   // 배경 고르기 (오른쪽 위 작은 그림 → 펼쳐서 고르기)
   const thumb = id => `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><use href="#sc-${id}" width="1600" height="900"/></svg>`;
   const menu = $('#bgMenu');
-  menu.innerHTML = BGS.map(b => `<button data-bg="${b.id}">${thumb(b.id)}<span>${b.name}</span></button>`).join('');
+  menu.innerHTML = '<div class="mh">배경</div>' + BGS.map(b => `<button data-bg="${b.id}">${thumb(b.id)}<span>${b.name}</span></button>`).join('') +
+    '<div class="mh">알 무늬</div>' + EGGS.map(e => `<button class="eggPick" data-egg="${e.id}"><img src="img/egg_${e.id}.png" alt=""><span>${e.name}</span></button>`).join('');
   function paintBgBtns(){
     $$('.bgBtn use').forEach(u => u.setAttribute('href', '#sc-' + bgOf().id));
-    $$('#bgMenu button').forEach(x => x.classList.toggle('sel', x.dataset.bg === S.bg));
+    $$('#bgMenu button').forEach(x => x.classList.toggle('sel', x.dataset.bg ? x.dataset.bg === S.bg : x.dataset.egg === S.egg));
   }
   $$('.bgBtn').forEach(btn => btn.onclick = e => {
     e.stopPropagation();
@@ -742,7 +751,9 @@
     menu.classList.add('on');
   });
   $$('#bgMenu button').forEach(x => x.onclick = e => {
-    e.stopPropagation(); S.bg = x.dataset.bg; save(); menu.classList.remove('on');
+    e.stopPropagation(); menu.classList.remove('on');
+    if (x.dataset.egg) { S.egg = x.dataset.egg; save(); applyEgg(); paintBgBtns(); return; }
+    S.bg = x.dataset.bg; save();
     if (!G || G.phase !== 'hatch') applyBg();
   });
   document.addEventListener('click', e => { if (!menu.contains(e.target)) menu.classList.remove('on'); });
@@ -1015,7 +1026,8 @@
 
   // 홍보용 장면 바로가기 (?test&shot=calm|warn|noisy|peek|panel|legend|rare|common|sleepy)
   const SHOT = TEST && params.get('shot');
-  if (SHOT && SHOT !== 'setup') setTimeout(() => {
+  if (SHOT === 'menu') setTimeout(() => $('#bgBtn1').click(), 600);
+  if (SHOT && SHOT !== 'setup' && SHOT !== 'menu') setTimeout(() => {
     S.sens = SHOT === 'warn' ? 1 : 3;
     startStudy();
     $('#calibVeil').classList.remove('on'); G.phase = 'run'; G.last = performance.now();
