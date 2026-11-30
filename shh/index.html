@@ -219,6 +219,27 @@
 
   body.hasEggImg .spots{display:none}
   .hideCursor{cursor:none}
+  .memeField{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .memeField .check{font-size:14px}
+  .memeOpen{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
+  .memeOpen span{color:var(--muted)}
+  #memeDlg{position:fixed;z-index:30}
+  .memeCard{width:min(760px,92vw);text-align:left!important}
+  .memeCard h3{font-family:"Jua",sans-serif;font-weight:400;font-size:24px;margin-bottom:8px}
+  .memeCard p{font-size:14px;color:var(--muted);line-height:1.6}
+  .memeSlots{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:14px}
+  .mslot{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px}
+  .mslot b{font-family:"Jua",sans-serif;font-weight:400;font-size:16px}
+  .mslot label{width:100%;aspect-ratio:1;border:2px dashed var(--line);border-radius:12px;display:grid;place-items:center;cursor:pointer;background:#fff;overflow:hidden;color:var(--muted)}
+  .mslot label img{width:100%;height:100%;object-fit:contain}
+  .mslot input{display:none}
+  .mslot button{border:none;background:none;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline}
+  .memeShow{position:absolute;left:50%;bottom:9vh;height:64vh;width:64vh;transform:translateX(-50%) scale(.6);opacity:0;pointer-events:none;
+    display:grid;place-items:end center;transition:opacity .25s,transform .35s cubic-bezier(.3,1.6,.5,1)}
+  .memeShow img{max-width:100%;max-height:100%;object-fit:contain;border-radius:18px;filter:drop-shadow(0 18px 30px rgba(60,40,20,.35))}
+  #study.memeOn .memeShow{opacity:1;transform:translateX(-50%) scale(1)}
+  #study.memeOn #studyStage{visibility:hidden}
+  .done .memeShow{display:none}
 </style>
 </head>
 <body>
@@ -525,6 +546,11 @@
       <div class="segcap"><span>너그럽게 (5초 봐줌)</span><span>엄격하게 (1초 봐줌)</span></div>
     </div>
 
+    <div class="field memeField">
+      <label class="check" style="margin-top:0"><input type="checkbox" id="memeIn"> (선택) 시끄러우면 알 대신 <b>&nbsp;선생님 짤&nbsp;</b> 보여 주기</label>
+      <button class="memeOpen" id="memeOpen">짤 넣기 <span id="memeCount"></span></button>
+    </div>
+
     <div class="tiers">
       <div class="tier" style="color:var(--legend)"><b>전설</b><span style="color:var(--ink)">아기 공룡</span><br><small>95점 이상</small></div>
       <div class="tier" style="color:var(--rare)"><b>희귀</b><span style="color:var(--ink)">아기 펭귄</span><br><small>85점 이상</small></div>
@@ -538,9 +564,17 @@
   </div>
 </section>
 
+<div class="veil" id="memeDlg"><div class="paper memeCard">
+  <h3>시끄러울 때 나올 짤</h3>
+  <p>한계선부터 소리 막대 끝까지를 5칸으로 나눠, 더 시끄러울수록 높은 단계 짤이 나와요. 빈 칸은 가까운 단계 짤을 써요.<br><small>짤은 이 컴퓨터에만 저장되고 어디로도 보내지 않아요.</small></p>
+  <div class="memeSlots" id="memeSlots"></div>
+  <button class="go" id="memeClose" style="margin-top:18px">다 됐어요</button>
+</div></div>
+
 <!-- ===== 자습 화면 ===== -->
 <section id="study" class="screen">
   <div class="stage" id="studyStage"></div>
+  <div class="memeShow" id="memeShow"><img alt=""></div>
 
   <div class="tag paper" id="timeTag">
     <div class="k">남은 시간</div>
@@ -583,6 +617,10 @@
     <div class="field">
       <span class="lab">민감도</span>
       <div class="seg" id="sens2"><button data-s="1">1</button><button data-s="2">2</button><button data-s="3">3</button><button data-s="4">4</button><button data-s="5">5</button></div>
+    </div>
+    <div class="field">
+      <span class="lab">효과음 (쉿·흔들림·빠지직)</span>
+      <div class="seg" id="sfxSeg"><button data-v="0">끄기</button><button data-v="1">작게</button><button data-v="2">보통</button></div>
     </div>
     <div class="field" id="testRow">
       <span class="lab">테스트 소리 (마이크 대신)</span>
@@ -644,7 +682,7 @@
 
   /* ---------- 설정 ---------- */
   const saved = JSON.parse(localStorage.getItem('eggNoise') || '{}');
-  const S = Object.assign({ minutes:45, limit:60, auto:true, sens:3, bg:'grass', egg:'4' }, saved);
+  const S = Object.assign({ minutes:45, limit:60, auto:true, sens:3, bg:'grass', egg:'4', sfx:1 }, saved);
   const save = () => localStorage.setItem('eggNoise', JSON.stringify(S));
   if (TEST && params.get('bg')) S.bg = params.get('bg');
   if (TEST && params.get('egg')) S.egg = params.get('egg');
@@ -794,8 +832,8 @@
   $('#autoIn').checked = S.auto;
   $('#autoIn').onchange = e => { S.auto = e.target.checked; save(); };
 
-  function paintSens(){ $$('.seg button').forEach(b => b.classList.toggle('sel', +b.dataset.s === S.sens)); }
-  $$('.seg button').forEach(b => b.onclick = () => { S.sens = +b.dataset.s; paintSens(); save(); });
+  function paintSens(){ $$('.seg button[data-s]').forEach(b => b.classList.toggle('sel', +b.dataset.s === S.sens)); }
+  $$('.seg button[data-s]').forEach(b => b.onclick = () => { S.sens = +b.dataset.s; paintSens(); save(); });
 
   const pct = db => Math.max(0, Math.min(100, (db - MIN_DB) / (MAX_DB - MIN_DB) * 100));
   paintMinutes(); paintLimit(); paintSens();
@@ -820,6 +858,129 @@
   }
   $('#testIn').oninput = e => { testLevel = +e.target.value; $('#testVal').textContent = testLevel; };
 
+  /* ---------- 선생님 짤 (선택): 한계~소리 막대 끝을 5칸으로 나눠 단계별 짤 ---------- */
+  let MEMES = []; try { MEMES = JSON.parse(localStorage.getItem('eggMeme') || '[]'); } catch(e) {}
+  const saveMemes = () => { try { localStorage.setItem('eggMeme', JSON.stringify(MEMES)); return true; } catch(e) { return false; } };
+  $('#memeIn').checked = !!S.meme;
+  $('#memeIn').onchange = e => { S.meme = e.target.checked; save(); if (S.meme && !MEMES.some(Boolean)) openMemeDlg(); };
+  function paintMemeCount(){ const n = MEMES.filter(Boolean).length; $('#memeCount').textContent = n ? '(' + n + '/5)' : ''; }
+  function paintSlots(){
+    $('#memeSlots').innerHTML = [0,1,2,3,4].map(i => `<div class="mslot"><b>${i + 1}단계</b>
+      <label>${MEMES[i] ? `<img src="${MEMES[i]}">` : '+ 그림 고르기'}<input type="file" accept="image/*" data-i="${i}"></label>
+      ${MEMES[i] ? `<button data-del="${i}">지우기</button>` : '<span style="height:17px"></span>'}</div>`).join('');
+    $$('#memeSlots input').forEach(inp => inp.onchange = () => { const f = inp.files[0]; if (f) addMeme(+inp.dataset.i, f); });
+    $$('#memeSlots [data-del]').forEach(b => b.onclick = () => { MEMES[+b.dataset.del] = null; saveMemes(); paintSlots(); paintMemeCount(); });
+  }
+  // 큰 그림은 줄여서 저장 (움직이는 GIF는 작으면 그대로)
+  function addMeme(i, file){
+    const fr = new FileReader();
+    fr.onload = () => {
+      const put = url => { const old = MEMES[i]; MEMES[i] = url;
+        if (!saveMemes()) { MEMES[i] = old; alert('저장 공간이 모자라요. 더 작은 그림을 써 주세요.'); }
+        paintSlots(); paintMemeCount(); };
+      if (file.type === 'image/gif' && file.size < 1200000) return put(fr.result);
+      const im = new Image(); im.onload = () => {
+        const k = Math.min(1, 720 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        put(c.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.85));
+      }; im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  }
+  function openMemeDlg(){ paintSlots(); $('#memeDlg').classList.add('on'); }
+  $('#memeOpen').onclick = openMemeDlg;
+  $('#memeClose').onclick = () => $('#memeDlg').classList.remove('on');
+  paintMemeCount();
+  // 지금 소리가 몇 단계인지 → 그 단계 짤 (빈 칸이면 아래, 없으면 위 단계). 조용해지면 1.5초 뒤 알로 돌아옴
+  let memeNow = 0, memeOffAt = 0;
+  function hideMeme(){ memeNow = 0; $('#study').classList.remove('memeOn'); }
+  function updateMeme(mood){
+    if (!S.meme || !MEMES.some(Boolean)) { if (memeNow) hideMeme(); return; }
+    const now = performance.now();
+    let step = 0;
+    if (mood !== 'calm' && level > S.limit) step = Math.min(5, Math.max(1, Math.ceil((level - S.limit) / ((MAX_DB - S.limit) / 5))));
+    let pick = 0;
+    if (step) { for (let k = step; k >= 1 && !pick; k--) if (MEMES[k - 1]) pick = k;
+      for (let k = step + 1; k <= 5 && !pick; k++) if (MEMES[k - 1]) pick = k; }
+    if (pick) { memeOffAt = now + 1500;
+      if (pick > memeNow) { memeNow = pick; $('#memeShow img').src = MEMES[pick - 1]; $('#study').classList.add('memeOn'); } }
+    else if (memeNow && now > memeOffAt) hideMeme();
+  }
+
+  /* ---------- 효과음 (파일 없이 직접 합성) ----------
+     효과음이 나는 동안은 마이크 값을 무시해서, 효과음 때문에 점수가 깎이지 않게 함 */
+  let sfx = null, sfxNoise = null, sfxMuteUntil = 0, lastShh = -1e9, crackStep = 0;
+  const SFX_VOL = [0, 0.22, 0.45];
+  function sfxInit(){
+    try {
+      if (!sfx) {
+        sfx = new (window.AudioContext || window.webkitAudioContext)();
+        const n = sfx.sampleRate * 2; sfxNoise = sfx.createBuffer(1, n, sfx.sampleRate);
+        const d = sfxNoise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (sfx.state === 'suspended') sfx.resume();
+    } catch(e) {}
+  }
+  function sfxOut(len){
+    const v = SFX_VOL[S.sfx] || 0; if (!sfx || !v) return null;
+    sfxMuteUntil = Math.max(sfxMuteUntil, performance.now() + len * 1000 + 350);
+    const g = sfx.createGain(); g.gain.value = v; g.connect(sfx.destination); return g;
+  }
+  function noiseSrc(t, len){ const s = sfx.createBufferSource(); s.buffer = sfxNoise; s.loop = true;
+    s.loopStart = Math.random(); s.start(t, Math.random() * 1.5); s.stop(t + len); return s; }
+  // 쉿~ : 높은 쉬 소리를 부드럽게
+  function playShh(){
+    const out = sfxOut(1.7); if (!out) return; const t = sfx.currentTime;
+    const s = noiseSrc(t, 1.7), bp = sfx.createBiquadFilter(), hp = sfx.createBiquadFilter(), e = sfx.createGain();
+    bp.type = 'bandpass'; bp.frequency.setValueAtTime(3600, t); bp.frequency.linearRampToValueAtTime(3000, t + 1.6); bp.Q.value = 1.1;
+    hp.type = 'highpass'; hp.frequency.value = 1800;
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.9, t + 0.18); e.gain.setValueAtTime(0.9, t + 0.9); e.gain.exponentialRampToValueAtTime(0.001, t + 1.65);
+    s.connect(bp); bp.connect(hp); hp.connect(e); e.connect(out);
+  }
+  // 흔들흔들: 나무를 톡톡 두드리는 듯한 작은 소리 두 번
+  function playWobble(){
+    const out = sfxOut(0.45); if (!out) return; const t = sfx.currentTime;
+    [[0, 620], [0.16, 520]].forEach(([d, f]) => {
+      const o = sfx.createOscillator(), e = sfx.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(f, t + d); o.frequency.exponentialRampToValueAtTime(f * 0.7, t + d + 0.12);
+      e.gain.setValueAtTime(0, t + d); e.gain.linearRampToValueAtTime(0.5, t + d + 0.006); e.gain.exponentialRampToValueAtTime(0.001, t + d + 0.14);
+      o.connect(e); e.connect(out); o.start(t + d); o.stop(t + d + 0.16);
+    });
+  }
+  // 빠지직: 짧은 딱딱 소리를 몇 개 이어서 (big이면 더 길고 크게)
+  function playCrack(big){
+    const len = big ? 0.6 : 0.28, out = sfxOut(len); if (!out) return; const t = sfx.currentTime;
+    const hp = sfx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1400; hp.connect(out);
+    const n = big ? 14 : 6;
+    for (let i = 0; i < n; i++) {
+      const d = (i / n) * len * (0.7 + Math.random() * 0.3), s = noiseSrc(t + d, 0.03), e = sfx.createGain();
+      const a = (big ? 0.9 : 0.6) * (0.5 + Math.random() * 0.5);
+      e.gain.setValueAtTime(a, t + d); e.gain.exponentialRampToValueAtTime(0.001, t + d + 0.012 + Math.random() * 0.02);
+      s.connect(e); e.connect(hp);
+    }
+  }
+  // 부화: 빠지직 + 작은 종소리 셋 / 졸린 알은 하품처럼 내려가는 소리
+  function playHatch(sleepy){
+    if (sleepy) {
+      const out = sfxOut(1.2); if (!out) return; const t = sfx.currentTime, o = sfx.createOscillator(), e = sfx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(260, t + 1.1);
+      e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.35, t + 0.15); e.gain.exponentialRampToValueAtTime(0.001, t + 1.15);
+      o.connect(e); e.connect(out); o.start(t); o.stop(t + 1.2); return;
+    }
+    playCrack(true);
+    const out = sfxOut(1.6); if (!out) return; const t = sfx.currentTime + 0.5;
+    [784, 988, 1319].forEach((f, i) => {
+      const o = sfx.createOscillator(), e = sfx.createGain(), d = i * 0.14;
+      o.type = 'sine'; o.frequency.value = f;
+      e.gain.setValueAtTime(0, t + d); e.gain.linearRampToValueAtTime(0.32, t + d + 0.01); e.gain.exponentialRampToValueAtTime(0.001, t + d + 0.9);
+      o.connect(e); e.connect(out); o.start(t + d); o.stop(t + d + 1);
+    });
+  }
+  function paintSfx(){ $$('#sfxSeg button').forEach(b => b.classList.toggle('sel', +b.dataset.v === S.sfx)); }
+  $$('#sfxSeg button').forEach(b => b.onclick = () => { S.sfx = +b.dataset.v; save(); paintSfx(); sfxInit(); playWobble(); });
+  paintSfx();
+
   /* ---------- 상태 ---------- */
   let G = null, loop = null, wakeLock = null;
   applyBg();
@@ -841,6 +1002,7 @@
         : '마이크를 쓸 수 없어요. 주소창 왼쪽 자물쇠를 눌러 마이크를 "허용"으로 바꿔 주세요.';
       return;
     }
+    sfxInit();
     await keepAwake();
     startStudy();
   };
@@ -860,6 +1022,7 @@
     G = { phase:'calib', calibLeft:8, samples:[], duration:S.minutes*60, elapsed:0, noisyW:0,
           over:0, streak:0, best:0, paused:false, mood:'calm', last:performance.now() };
     setMood('calm'); updateCrack(0); paintTime(); paintGrade(100);
+    crackStep = 0; lastShh = -1e9; sfxMuteUntil = 0; hideMeme();
     $('#calibVeil').classList.add('on'); $('#calibNum').textContent = 8;
     clearInterval(loop); loop = setInterval(tick, 100);
   }
@@ -867,7 +1030,9 @@
   function tick(){
     const now = performance.now();
     const realDt = Math.min(2, (now - G.last) / 1000); G.last = now;
-    const raw = readDb();
+    // 효과음이 나는 동안은 마이크 값 대신 직전 값을 씀
+    const muted = performance.now() < sfxMuteUntil;
+    const raw = muted ? Math.min(level, S.limit - 1) : readDb();
     level += (raw - level) * (raw > level ? 0.5 : 0.15);
     paintMeter();
 
@@ -888,17 +1053,26 @@
 
     const dt = realDt * SPEED;
     G.elapsed += dt;
-    const isOver = level > S.limit;
-    G.over = isOver ? G.over + realDt : Math.max(0, G.over - realDt * 1.5);
+    const isOver = !muted && level > S.limit;
+    if (!muted) G.over = isOver ? G.over + realDt : Math.max(0, G.over - realDt * 1.5);
     let mood = 'calm';
     if (G.over >= GRACE[S.sens - 1]) mood = 'noisy';
     else if (G.over > 0.4) mood = 'warn';
     if (mood === 'noisy') { G.noisyW += dt * WEIGHT[S.sens - 1]; G.streak = 0; }
     else { G.streak += dt; G.best = Math.max(G.best, G.streak); }
-    if (mood !== G.mood){ G.mood = mood; setMood(mood); paintSay(); }
+    if (mood !== G.mood){
+      if (mood === 'warn' && G.mood === 'calm') playWobble();
+      G.mood = mood; setMood(mood); paintSay();
+    }
+    // 계속 시끄러우면 "쉿~" (8초에 한 번까지)
+    if (mood === 'noisy' && now - lastShh > 8000){ lastShh = now; playShh(); }
+    // 알 금이 조금씩 갈 때 작은 빠지직 (자습 동안 10번쯤)
+    const cs = Math.floor(G.elapsed / G.duration * 11);
+    if (cs > crackStep){ crackStep = cs; if (mood === 'calm') playCrack(false); }
     const peek = G.duration - G.elapsed <= Math.min(300, G.duration * 0.15);
     if (peek !== G.peek){ G.peek = peek; studyStage.classList.toggle('peek', peek); paintSay(); }
 
+    updateMeme(mood);
     const sc = score();
     paintGrade(sc);
     $('#gradeTag').classList.toggle('drop', mood === 'noisy');
@@ -1000,8 +1174,9 @@
     const stats = { score:Math.floor(sc), best:Math.floor(G.best/60), time:Math.round(G.elapsed/60) };
     clearInterval(loop);
     $('#panel').classList.remove('on');
-    setMood('calm'); updateCrack(1);
+    setMood('calm'); updateCrack(1); hideMeme();
     studyStage.classList.add('hatching');
+    setTimeout(() => playHatch(t.key === 'sleepy'), t.key === 'sleepy' ? 900 : 2100);
     setTimeout(() => {
       $('#flash').classList.remove('on'); void $('#flash').offsetWidth; $('#flash').classList.add('on');
       studyStage.classList.remove('hatching');
