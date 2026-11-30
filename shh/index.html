@@ -867,7 +867,7 @@
   function paintMemeCount(){ const n = MEMES.filter(Boolean).length; $('#memeCount').textContent = n ? '(' + n + '/5)' : ''; }
   function paintSlots(){
     $('#memeSlots').innerHTML = [0,1,2,3,4].map(i => `<div class="mslot"><b>${i + 1}단계</b>
-      <label>${MEMES[i] ? `<img src="${MEMES[i]}">` : '+ 그림 고르기'}<input type="file" accept="image/*" data-i="${i}"></label>
+      <label>${MEMES[i] ? `<img src="${MEMES[i]}">` : '+ 그림 고르기'}<input type="file" accept=".png,.jpg,.jpeg,.gif,.webp" data-i="${i}"></label>
       ${MEMES[i] ? `<button data-del="${i}">지우기</button>` : '<span style="height:17px"></span>'}</div>`).join('');
     $$('#memeSlots input').forEach(inp => inp.onchange = () => { const f = inp.files[0]; if (f) addMeme(+inp.dataset.i, f); });
     $$('#memeSlots [data-del]').forEach(b => b.onclick = () => { MEMES[+b.dataset.del] = null; saveMemes(); paintSlots(); paintMemeCount(); });
