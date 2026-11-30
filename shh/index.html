@@ -202,7 +202,7 @@
   /* 배경 고르기 */
   .bgBtn{display:flex;align-items:center;gap:.8vh;padding:.6vh 1.2vh .6vh .6vh;border:1px solid var(--line);background:var(--paper);
     border-radius:1.4vh;cursor:pointer;font:inherit;font-size:1.9vh;color:var(--muted);box-shadow:0 6px 18px -12px rgba(90,70,40,.4)}
-  .bgBtn svg{width:7vh;height:3.9vh;border-radius:.8vh;display:block}
+  .bgBtn svg,.bgBtn img{width:7vh;height:3.9vh;border-radius:.8vh;display:block;object-fit:cover}
   #bgBtn1{position:absolute;top:2vh;right:3vw;z-index:3}
   #topRight{position:absolute;top:4vh;right:3.5vw;display:flex;flex-direction:column;align-items:flex-end;gap:1.2vh}
   #gradeTag{position:static}
@@ -211,7 +211,7 @@
   #bgMenu{position:fixed;z-index:20;display:none;padding:12px;gap:10px;grid-template-columns:repeat(5,auto)}
   #bgMenu.on{display:grid}
   #bgMenu button{border:2px solid transparent;background:none;border-radius:12px;padding:4px;cursor:pointer;font:inherit;font-size:14px;color:var(--ink)}
-  #bgMenu button svg{width:150px;height:84px;border-radius:9px;display:block;margin-bottom:4px}
+  #bgMenu button svg,#bgMenu button img.bgT{width:150px;height:84px;border-radius:9px;display:block;margin-bottom:4px;object-fit:cover}
   #bgMenu .mh{grid-column:1/-1;font-size:14px;color:var(--muted,#7d6a55);padding:2px 4px 0}
   #bgMenu .eggPick img{width:150px;height:84px;object-fit:contain;display:block;margin-bottom:4px;background:#f3ece0;border-radius:9px;padding:6px 0}
   #bgMenu button.sel{border-color:#6f5d49;background:#f6efe2}
@@ -520,7 +520,7 @@
 <!-- ===== 설정 화면 ===== -->
 <section id="setup" class="screen on">
   <div class="stage mood-calm" id="setupStage"></div>
-  <button class="bgBtn" id="bgBtn1" title="배경 고르기"><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><use href="#sc-grass" width="1600" height="900"/></svg><span>배경·알</span></button>
+  <button class="bgBtn" id="bgBtn1" title="배경 고르기"><img class="bgT" src="img/t_grass.jpg" alt="" data-id="grass"><span>배경·알</span></button>
   <div class="setcard paper">
     <h1 class="jua">쉿, 알이 자라요</h1>
     <p class="sub">조용히 공부하면 알이 따뜻하게 자라서 자습이 끝날 때 부화해요.</p>
@@ -589,7 +589,7 @@
     <div class="gbar"><i id="gFill"></i><s style="left:70%"></s><s style="left:85%"></s><s style="left:95%"></s></div>
     <div id="scoreNum">조용 점수 100점</div>
   </div>
-  <button class="bgBtn" id="bgBtn2" title="배경 고르기"><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><use href="#sc-grass" width="1600" height="900"/></svg><span>배경·알</span></button>
+  <button class="bgBtn" id="bgBtn2" title="배경 고르기"><img class="bgT" src="img/t_grass.jpg" alt="" data-id="grass"><span>배경·알</span></button>
   </div>
 
   <div id="say" class="jua">쉿, 알이 잘 자라고 있어요</div>
@@ -773,12 +773,13 @@
   setDawn(.35);
 
   // 배경 고르기 (오른쪽 위 작은 그림 → 펼쳐서 고르기)
-  const thumb = id => `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><use href="#sc-${id}" width="1600" height="900"/></svg>`;
+  // 작은 미리보기 그림(img/t_*.jpg)을 써서 큰 배경 그림을 여러 장 그리지 않음 → 창이 바로 열림
+  const thumb = id => `<img class="bgT" src="img/t_${id}.jpg" alt="" data-id="${id}">`;
   const menu = $('#bgMenu');
   menu.innerHTML = '<div class="mh">배경</div>' + BGS.map(b => `<button data-bg="${b.id}">${thumb(b.id)}<span>${b.name}</span></button>`).join('') +
-    '<div class="mh">알 무늬</div>' + EGGS.map(e => `<button class="eggPick" data-egg="${e.id}"><img src="img/egg_${e.id}.png" alt=""><span>${e.name}</span></button>`).join('');
+    '<div class="mh">알 무늬</div>' + EGGS.map(e => `<button class="eggPick" data-egg="${e.id}"><img src="img/t_egg_${e.id}.png" alt=""><span>${e.name}</span></button>`).join('');
   function paintBgBtns(){
-    $$('.bgBtn use').forEach(u => u.setAttribute('href', '#sc-' + bgOf().id));
+    $$('.bgBtn img.bgT').forEach(u => { const id = bgOf().id; if (u.dataset.id !== id) { u.dataset.id = id; u.src = `img/t_${id}.jpg`; } });
     $$('#bgMenu button').forEach(x => x.classList.toggle('sel', x.dataset.bg ? x.dataset.bg === S.bg : x.dataset.egg === S.egg));
   }
   $$('.bgBtn').forEach(btn => btn.onclick = e => {
