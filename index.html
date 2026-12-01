@@ -377,7 +377,7 @@
       var u = new Uint8Array(buf);
       return crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, KEYS[t.id], u.slice(12));
     }).then(function (plain) {
-      var url = URL.createObjectURL(new Blob([plain], { type: 'application/zip' }));
+      var url = URL.createObjectURL(new Blob([plain], { type: /\.pdf$/i.test(d.file) ? 'application/pdf' : 'application/zip' }));
       var x = document.createElement('a'); x.href = url; x.download = d.name; document.body.appendChild(x); x.click(); x.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
       em.textContent = '⬇ 받기';
@@ -480,7 +480,7 @@
       var a = el('a', 'dl' + (d.main ? ' main' : ''));
       if (t.locked) { a.href = '#'; (function (a, d) { a.onclick = function (e) { e.preventDefault(); lockedDownload(t, d, a); }; })(a, d); }
       else { a.href = t.folder + d.file; a.setAttribute('download', d.name); }
-      a.appendChild(el('span', 'k', d.main ? '한 번에 받기' : 'ZIP'));
+      a.appendChild(el('span', 'k', d.main ? '한 번에 받기' : ((d.file.split('.').pop() || 'zip').toUpperCase())));
       a.appendChild(el('b', '', d.title)); a.appendChild(el('span', '', d.desc)); a.appendChild(el('em', '', '⬇ 받기'));
       g.appendChild(a);
     });
