@@ -397,7 +397,9 @@ function frameOf(c) {
     if (IMG[k + 'c1']) return c.moving ? IMG[k + 'c' + (1 + Math.floor(c.t * 5) % 2)] : IMG[k + 'c1'];
   }
   if (c.moving) return IMG[k + (2 + Math.floor(c.t * 6.5) % 2)];
-  if (c.holding || c.snowball || c.pose === 'hang' || c.pose === 'throw') return IMG[k + '4'];
+  // 4번 그림은 '오너먼트를 든 모습'이라 오너먼트를 들거나 달 때만 쓴다. 눈 던지기·쌓기는 한 발 내딛는 그림(2번).
+  if (c.pose === 'throw' || c.pose === 'stack') return IMG[k + '2'];
+  if (c.holding || c.pose === 'hang') return IMG[k + '4'];
   return IMG[k + '1'];
 }
 function drawChar(g, c) {
@@ -710,14 +712,14 @@ function stack(c) {
   var s = nearSite(c);
   if (!DEMO && c.isMe) { // 진짜 반: 서버가 세고, 다음 sync 때 모두에게 보인다
     if (!s) { var why0 = siteOk(c.x); if (why0) return why0; }
-    c.snowball = false; c.pose = 'hang'; c.poseT = 0.35;
+    c.snowball = false; c.pose = 'stack'; c.poseT = 0.35;
     pendingStacks.push({ x: s ? s.x : Math.round(c.x) });
     var inc = c.kind === 'santa' ? 5 : 1; // 산타 선생님은 5배
     if (s) { s.n = Math.min(SM_TOTAL, s.n + inc); s.pop = 0.25; } else snowmen.push({ id: 'tmp', x: Math.round(c.x), n: inc, pop: 0.25, tmp: true });
     return 'ok';
   }
   if (!s) { var why = siteOk(c.x); if (why) return why; s = { x: c.x, n: 0, deco: null, makers: {}, pop: 0 }; snowmen.push(s); }
-  c.snowball = false; c.pose = 'hang'; c.poseT = 0.35;
+  c.snowball = false; c.pose = 'stack'; c.poseT = 0.35;
   s.n++; s.makers[c.nick] = 1; s.pop = 0.25;
   if (s.n >= SM_TOTAL) {
     s.doneT = 0;
