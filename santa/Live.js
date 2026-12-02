@@ -5,6 +5,7 @@
  *   Apps Script: CacheService + PropertiesService + LockService (Code.js)
  *   PC 미리보기: localStorage (web/mock.js)
  * 눈싸움 맞기·기절은 맞은 학생 화면이 스스로 계산한다(서버는 "누가 누구에게 던졌다"만 전달).
+ * 선생님(산타)은 번호 0번으로 들어온다. 선생님 눈덩이는 눈사람에 5번으로 친다.
  */
 var LIVE = (function () {
   var POS_TTL = 40, EV_TTL = 30, EV_KEEP = 9000;   // 위치는 40초, 던지기 기록은 9초 동안 보관
@@ -36,7 +37,7 @@ var LIVE = (function () {
           best = { id: Math.random().toString(36).slice(2, 8), x: Math.round(x), n: 0, m: [], deco: null, by: 0 };
           sm.push(best);
         }
-        best.n++;
+        best.n = Math.min(SM_TOTAL, best.n + (no === 0 ? 5 : 1)); // 선생님(산타)은 5배
         if (best.m.indexOf(no) < 0) best.m.push(no);
         var r = { ok: true, id: best.id, n: best.n };
         if (best.n >= SM_TOTAL) { best.by = no; r.done = true; r.makers = best.m.length; }
@@ -52,17 +53,18 @@ var LIVE = (function () {
 
   function sync(store, roster, a, nowMs) {
     var w = roster.who[String(a.code || '').trim()];
+    if (!w && a.tpw && roster.admin && String(a.tpw) === roster.admin && roster.fight[a.cls] !== undefined) w = [a.cls, 0]; // 선생님(산타)
     if (!w) throw new Error('다시 들어와 주세요.');
     var cls = w[0], no = w[1];
     store.put('p_' + cls + '_' + no, JSON.stringify({ s: a.s || {}, t: nowMs }), POS_TTL);
     if (a.ev && a.ev.length) {
       var k = 'e_' + cls + '_' + no;
       var list = parse(store.get(k), []).filter(function (e) { return nowMs - e.t < EV_KEEP; });
-      a.ev.slice(0, 10).forEach(function (e) { list.push({ id: String(e.id || '').slice(0, 12), k: e.k, to: Number(e.to) || 0, t: nowMs }); });
+      a.ev.slice(0, 10).forEach(function (e) { list.push({ id: String(e.id || '').slice(0, 12), k: String(e.k || '').slice(0, 6), to: Number(e.to) || 0, t: nowMs }); });
       store.put(k, JSON.stringify(list.slice(-20)), EV_TTL);
     }
     var res = (a.st && a.st.length) || a.deco ? applyStacks(store, cls, no, a.st, a.deco) : [];
-    var nos = roster.classes[cls] || [], keys = [];
+    var nos = (roster.classes[cls] || []).concat([0]), keys = [];
     nos.forEach(function (n) { if (n !== no) keys.push('p_' + cls + '_' + n, 'e_' + cls + '_' + n); });
     var got = keys.length ? store.getAll(keys) : {}, pos = {}, ev = {};
     nos.forEach(function (n) {

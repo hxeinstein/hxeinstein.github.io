@@ -3,8 +3,8 @@
  * Apps Script 서버(Code.js)와 PC 미리보기(web/mock.js)가 같이 쓴다.
  * db = {
  *   settings: { adminPw, openAt },
- *   classes:  [ { id, fight, skip } ],    fight: 눈싸움 켬(true)/끔(false), skip: 결번(전출·제적) 번호들 [3, 15]
- *   students: [ { classId, no, code, nick, kind, santaFor } ],
+ *   classes:  [ { id, fight, skip, pw } ], fight: 눈싸움 켬(true)/끔(false), skip: 결번(전출·제적) 번호들 [3, 15], pw: 반 암호(칠판에 적는 것)
+ *   students: [ { classId, no, code, nick, kind, santaFor, pin } ],  code: 기기에 저장되는 접속키(학생은 모름), pin: 학생이 처음 정하는 비밀번호 4자리
  *   letters:  [ { id, key, classId, from, to, text, orn, x, y, status, memo, updatedAt } ],
  *   _dirty:   { settings, classes, students, letters: { classId: true } }
  * }
@@ -18,6 +18,8 @@ var SANTA = (function () {
   var NOUN = ['루돌프', '눈사람', '진저쿠키', '순록', '코코아', '산타', '요정', '썰매', '눈송이', '종소리',
     '양말', '트리', '별', '선물상자', '캔디케인', '장갑', '목도리', '펭귄', '북극곰', '호두까기',
     '촛불', '리스', '호빵', '군고구마', '붕어빵', '벙어리장갑', '눈썰매', '오너먼트', '케이크', '마시멜로'];
+  var PW_WORDS = ['눈사람', '루돌프', '썰매', '눈송이', '종소리', '트리', '선물', '양말', '쿠키', '코코아', '별빛', '장갑', '목도리', '캐롤', '호빵'];
+  var TEACHER = { no: 0, nick: '산타 선생님', kind: 'santa' };
   var KINDS = ['snowman', 'reindeer', 'penguin', 'gingerbread', 'polarbear', 'elf', 'bunny', 'fox'];
   var ORNS = ['ball', 'bell', 'star', 'cane', 'cookie', 'sock'];
   var MIN_LEN = 10, MAX_LEN = 600;
@@ -51,7 +53,7 @@ var SANTA = (function () {
       if (isSkipped(db, db.students[i])) fail('지금은 쓸 수 없는 번호예요. 선생님께 여쭤봐 주세요.');
       return db.students[i];
     }
-    fail('비밀 코드가 맞지 않아요. 쪽지를 다시 확인해 주세요.');
+    fail('다시 들어와 주세요. (반 암호부터 넣어요)');
   }
   function requireReady(db, code) {
     var s = requireStudent(db, code);
@@ -74,16 +76,54 @@ var SANTA = (function () {
     for (var t = 0; t < 1000; t++) { var k = Math.random().toString(36).slice(2, 8); if (k.length === 6 && !used[k]) return k; }
     return String(Date.now());
   }
+  // 접속키: 기기에만 저장되는 긴 무작위 글자 (학생이 외울 필요 없음)
   function newCode(db) {
     var used = {};
     db.students.forEach(function (s) { used[String(s.code)] = true; });
-    used[String(db.settings.adminPw)] = true;
-    for (var tries = 0; tries < 20000; tries++) { var c = String(1000 + Math.floor(Math.random() * 9000)); if (!used[c]) return c; }
-    fail('비밀 코드를 더 만들 수 없어요.');
+    for (var tries = 0; tries < 1000; tries++) {
+      var c = 'k' + Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8);
+      if (c.length >= 11 && !used[c]) return c;
+    }
+    fail('접속키를 더 만들 수 없어요.');
   }
+  function normPw(v) { return String(v || '').replace(/\s+/g, ''); }
+  function classByPw(db, pw) {
+    pw = normPw(pw);
+    if (!pw) fail('반 암호를 넣어 주세요.');
+    for (var i = 0; i < db.classes.length; i++) if (db.classes[i].pw && normPw(db.classes[i].pw) === pw) return db.classes[i];
+    fail('반 암호가 맞지 않아요. 칠판을 다시 봐 주세요.');
+  }
+  function newClassPw(db) {
+    var used = {}; db.classes.forEach(function (c) { if (c.pw) used[normPw(c.pw)] = 1; });
+    for (var t = 0; t < 2000; t++) {
+      var p = PW_WORDS[Math.floor(Math.random() * PW_WORDS.length)] + (10 + Math.floor(Math.random() * 90));
+      if (!used[p]) return p;
+    }
+    return '반' + Date.now() % 100000;
+  }
+  function ensureClassPw(db) { db.classes.forEach(function (c) { if (!c.pw) { c.pw = newClassPw(db); dirty(db, 'classes'); } }); }
   function num(v, lo, hi) { v = Number(v); return isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : null; }
 
   // ---------- 학생 ----------
+  // 1) 칠판의 반 암호 → 번호판 (누가 이미 비밀번호를 정했는지만 보여 준다)
+  function classEnter(db, a) {
+    var c = classByPw(db, a.classPw);
+    return { classId: c.id, nos: classStudents(db, c.id).map(function (s) { return { no: s.no, set: !!s.pin }; }) };
+  }
+  // 2) 번호 + 비밀번호 4자리 → 접속키. 처음이면 그 비밀번호로 정하고 접속키를 새로 바꾼다(다른 기기는 다시 들어와야 함).
+  function pinLogin(db, a) {
+    var c = classByPw(db, a.classPw);
+    var s = findStudent(db, c.id, Number(a.no));
+    if (!s || isSkipped(db, s)) fail('그 번호는 고를 수 없어요.');
+    var pin = String(a.pin || '').trim();
+    if (!/^[0-9]{4}$/.test(pin)) fail('비밀번호는 숫자 4자리예요.');
+    if (!s.pin) {
+      s.pin = pin; s.code = newCode(db); dirty(db, 'students');
+      return { code: s.code, first: true };
+    }
+    if (String(s.pin) !== pin) fail('비밀번호가 맞지 않아요. 잊었으면 선생님께 말해 주세요.');
+    return { code: s.code, first: false };
+  }
   function login(db, a) {
     var s = requireStudent(db, a.code);
     var ready = !!(s.nick && s.kind);
@@ -109,14 +149,23 @@ var SANTA = (function () {
   // 광장에 필요한 모든 것
   function plaza(db, a, now) {
     var me = requireReady(db, a.code);
-    var cls = findClass(db, me.classId) || { fight: true };
-    var students = classStudents(db, me.classId), letters = classLetters(db, me.classId);
-    var open = isOpen(db, now);
-    var target = me.santaFor ? findStudent(db, me.classId, me.santaFor) : null;
+    return buildPlaza(db, me.classId, me, now);
+  }
+  // 선생님(산타)이 광장에 들어갈 때: 편지는 못 쓰고, 눈 놀이는 처음부터 된다
+  function adminPlaza(db, a, now) {
+    requireAdmin(db, a.pw);
+    var c = findClass(db, a.classId) || fail('반을 찾지 못했어요.');
+    return buildPlaza(db, c.id, null, now);
+  }
+  function buildPlaza(db, classId, me, now) {
+    var cls = findClass(db, classId) || { fight: true };
+    var students = classStudents(db, classId), letters = classLetters(db, classId);
+    var open = isOpen(db, now), myNo = me ? me.no : -1;
+    var target = me && me.santaFor ? findStudent(db, classId, me.santaFor) : null;
     var withSanta = students.filter(function (s) { return s.santaFor; });
     return {
-      classId: me.classId, open: open, openAt: db.settings.openAt, now: now.toISOString(), fight: cls.fight !== false,
-      me: { no: me.no, nick: me.nick, kind: me.kind, santaDone: wroteSanta(db, me) },
+      classId: classId, open: open, openAt: db.settings.openAt, now: now.toISOString(), fight: cls.fight !== false, teacher: !me,
+      me: me ? { no: me.no, nick: me.nick, kind: me.kind, santaDone: wroteSanta(db, me) } : { no: TEACHER.no, nick: TEACHER.nick, kind: TEACHER.kind, santaDone: true },
       santaFor: target ? { no: target.no, nick: target.nick || '', kind: target.kind || '' } : null,
       santaTotal: withSanta.length,
       santaDoneCount: withSanta.filter(function (s) { return wroteSanta(db, s); }).length,
@@ -126,13 +175,13 @@ var SANTA = (function () {
       }),
       // 트리에 걸린 오너먼트. 누가 누구에게 썼는지는 싣지 않는다. 25일부터 나에게 온 것만 forMe 표시.
       ornaments: letters.filter(function (l) { return l.x != null && l.x !== ''; }).map(function (l) {
-        var o = { key: l.key, x: Number(l.x), y: Number(l.y), orn: l.orn || 'ball', mine: l.from === me.no };
-        if (open && l.to === me.no && l.status !== HOLD) o.forMe = true;
+        var o = { key: l.key, x: Number(l.x), y: Number(l.y), orn: l.orn || 'ball', mine: l.from === myNo };
+        if (open && l.to === myNo && l.status !== HOLD) o.forMe = true;
         return o;
       }),
       // 내가 쓴 편지 (고치기·아직 안 건 것 이어 걸기·선생님 부탁 보기)
-      myLetters: letters.filter(function (l) { return l.from === me.no; }).map(function (l) {
-        var to = findStudent(db, me.classId, l.to);
+      myLetters: letters.filter(function (l) { return l.from === myNo; }).map(function (l) {
+        var to = findStudent(db, classId, l.to);
         return { to: l.to, toNick: to ? to.nick : '', text: l.text, orn: l.orn || 'ball', hung: l.x != null && l.x !== '',
           status: l.status, memo: l.status === HOLD ? l.memo : '', santa: l.to === me.santaFor };
       })
@@ -196,11 +245,12 @@ var SANTA = (function () {
   // ---------- 선생님 ----------
   function adminData(db, a, now) {
     requireAdmin(db, a.pw);
+    ensureClassPw(db); // 예전에 만든 반에도 반 암호를 붙인다
     return { openAt: db.settings.openAt, open: isOpen(db, now), now: now.toISOString(), classes: db.classes.map(function (c) {
       var students = classStudents(db, c.id), letters = classLetters(db, c.id);
-      return { id: c.id, fight: c.fight !== false, skip: c.skip || [],
+      return { id: c.id, fight: c.fight !== false, skip: c.skip || [], pw: c.pw || '',
         students: students.map(function (s) {
-          return { no: s.no, code: s.code, nick: s.nick || '', kind: s.kind || '', santaFor: s.santaFor || null,
+          return { no: s.no, pinSet: !!s.pin, nick: s.nick || '', kind: s.kind || '', santaFor: s.santaFor || null,
             wroteSanta: wroteSanta(db, s), received: letters.filter(function (l) { return l.to === s.no; }).length,
             sent: letters.filter(function (l) { return l.from === s.no; }).length };
         }),
@@ -220,10 +270,10 @@ var SANTA = (function () {
     if (!/^[0-9A-Za-z가-힣\-]{1,10}$/.test(id)) fail('반 이름은 1-3처럼 10자 안으로 써 주세요.');
     var count = Number(a.count);
     if (!(count >= 2 && count <= 40)) fail('학생 수는 2~40명으로 넣어 주세요.');
-    if (!findClass(db, id)) { db.classes.push({ id: id, fight: true }); dirty(db, 'classes'); dirty(db, 'letters', id); }
+    if (!findClass(db, id)) { db.classes.push({ id: id, fight: true, pw: newClassPw(db) }); dirty(db, 'classes'); dirty(db, 'letters', id); }
     var added = 0;
     for (var no = 1; no <= count; no++) {
-      if (!findStudent(db, id, no)) { db.students.push({ classId: id, no: no, code: newCode(db), nick: '', kind: '', santaFor: null }); added++; }
+      if (!findStudent(db, id, no)) { db.students.push({ classId: id, no: no, code: newCode(db), nick: '', kind: '', santaFor: null, pin: '' }); added++; }
     }
     if (added) dirty(db, 'students');
     return { added: added };
@@ -285,6 +335,24 @@ var SANTA = (function () {
     return { ok: true };
   }
 
+  // 개인 비밀번호 초기화: 학생이 다시 정한다. 접속키도 바꿔서 그 번호로 들어와 있던 기기는 나가게 된다.
+  function resetPin(db, a) {
+    requireAdmin(db, a.pw);
+    var s = findStudent(db, a.classId, Number(a.no));
+    if (!s) fail('학생을 찾지 못했어요.');
+    s.pin = ''; s.code = newCode(db); dirty(db, 'students');
+    return { ok: true };
+  }
+  function setClassPw(db, a) {
+    requireAdmin(db, a.pw);
+    var c = findClass(db, a.classId) || fail('반을 찾지 못했어요.');
+    var p = normPw(a.classPw);
+    if (!/^[0-9A-Za-z가-힣]{2,12}$/.test(p)) fail('반 암호는 띄어쓰기 없이 2~12자로 써 주세요.');
+    if (db.classes.some(function (x) { return x !== c && normPw(x.pw) === p; })) fail('다른 반과 같은 암호예요. 다르게 정해 주세요.');
+    c.pw = p; dirty(db, 'classes');
+    return { ok: true, pw: p };
+  }
+
   function setOpenAt(db, a) {
     requireAdmin(db, a.pw);
     var v = String(a.openAt || '');
@@ -301,11 +369,12 @@ var SANTA = (function () {
   }
 
   var ACTIONS = {
+    classEnter: classEnter, pinLogin: pinLogin, adminPlaza: adminPlaza, resetPin: resetPin, setClassPw: setClassPw,
     login: login, claimNickname: claimNickname, plaza: plaza, saveLetter: saveLetter, hangLetter: hangLetter, inbox: inbox,
     adminData: adminData, addClass: addClass, assignSanta: assignSanta, swapSanta: swapSanta,
     setLetterStatus: setLetterStatus, resetNickname: resetNickname, setOpenAt: setOpenAt, setFight: setFight
   };
-  var WRITES = { claimNickname: 1, saveLetter: 1, hangLetter: 1, addClass: 1, assignSanta: 1, swapSanta: 1,
+  var WRITES = { pinLogin: 1, resetPin: 1, setClassPw: 1, adminData: 1, claimNickname: 1, saveLetter: 1, hangLetter: 1, addClass: 1, assignSanta: 1, swapSanta: 1,
     setLetterStatus: 1, resetNickname: 1, setOpenAt: 1, setFight: 1 };
 
   return {
@@ -324,8 +393,10 @@ var SANTA = (function () {
         (classes[s.classId] = classes[s.classId] || []).push(s.no);
       });
       var fight = {}; db.classes.forEach(function (c) { fight[c.id] = c.fight !== false; });
-      return { who: who, classes: classes, fight: fight };
+      // admin: 선생님(산타)이 광장에 들어왔는지 확인할 때 쓴다. 서버 안에서만 쓰고 학생 화면에는 보내지 않는다.
+      return { who: who, classes: classes, fight: fight, admin: String(db.settings.adminPw || '') };
     },
+    hasDirty: function (db) { var d = db._dirty || {}; return !!(d.settings || d.classes || d.students || (d.letters && Object.keys(d.letters).length)); },
     KINDS: KINDS, ORNS: ORNS
   };
 })();

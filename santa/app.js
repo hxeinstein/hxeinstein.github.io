@@ -34,6 +34,9 @@ KINDS.forEach(function (c) {
   for (var j = 1; j <= 3; j++) LIST[c + 'c' + j] = c + '_c' + j + '.png';
   LIST[c + 's'] = c + '_s.png'; // 기절(✕✕) 그림
 });
+for (var si = 1; si <= 4; si++) LIST['santa' + si] = 'santa_' + si + '.png'; // 산타 선생님
+LIST.santas = 'santa_s.png';
+LIST.star = 'star.png'; // 트리 꼭대기 별
 for (var oi = 1; oi <= 6; oi++) LIST['orn' + oi] = 'orn_' + oi + '.png'; // 오너먼트 그림(ORN_TYPES 순서)
 function loadAll(cb) {
   var keys = Object.keys(LIST), left = keys.length;
@@ -84,6 +87,11 @@ function setRoster(students) {
     f.no = s.no; f.kind = s.kind; f.nick = s.nick; f.santaDone = s.santaDone; f.remote = true;
     return f;
   });
+  if (!me.teacher) { // 산타 선생님: 선생님이 광장에 들어오면(online) 보인다
+    var t = old[0] || makeChar('santa', TREE_X, '산타 선생님', false);
+    t.no = 0; t.kind = 'santa'; t.nick = '산타 선생님'; t.santaDone = true; t.remote = true; t.teacher = true;
+    friends.push(t);
+  }
   chars = friends.concat([me]);
 }
 var ornaments = []; // {x, y, type, mine}
@@ -198,7 +206,7 @@ function update(dt) {
     if (!dir && me.targetX != null) { var d = me.targetX - me.x; dir = Math.abs(d) < 8 ? 0 : Math.sign(d); if (!dir) me.targetX = null; }
     if (dir) { me.x = Math.max(80, Math.min(WORLD_W - 80, me.x + dir * WALK * dt)); me.face = dir; }
     me.moving = !!dir;
-    if (keys.ArrowUp && nearTree(me) && !me.upLock && !me.snowball) { placeLadder(me); me.upLock = true; }
+    if (keys.ArrowUp && nearTree(me) && !me.upLock && !me.snowball && !me.teacher) { placeLadder(me); me.upLock = true; }
     if (!keys.ArrowUp) me.upLock = false;
   }
   // 가짜 친구들
@@ -250,7 +258,7 @@ function updateButtons() {
   else if (me.snowball) { key = 'build'; label = '⛄'; cls = 'build'; tip = '눈 쌓기'; }
   else {
     var snowCls = 'snow' + (snowUnlocked(me) ? '' : ' dim');
-    if (!OPEN && Math.abs(me.x - MAILBOX_X) < 130) { key = 'write'; label = '✉️'; tip = '편지 쓰기'; key2 = 'snow'; }
+    if (!OPEN && !me.teacher && Math.abs(me.x - MAILBOX_X) < 130) { key = 'write'; label = '✉️'; tip = '편지 쓰기'; key2 = 'snow'; }
     else { key = 'snow'; label = '❄️'; cls = snowCls; tip = '눈 굴리기'; }
   }
   var sig = key + orn + cls + key2 + (key === 'snow' || key2 ? snowUnlocked(me) : '');
@@ -395,7 +403,7 @@ function frameOf(c) {
 function drawChar(g, c) {
   var im = frameOf(c); if (!im) return;
   var sc = c.ladder ? 1 : (1 - c.depth / 900);
-  var h = CHAR_H * sc, w = h * im.naturalWidth / im.naturalHeight;
+  var h = CHAR_H * sc * (PHOTO_MODE ? PHOTO_CHAR : 1), w = h * im.naturalWidth / im.naturalHeight; // 단체 사진에서는 캐릭터를 조금 크게
   var footY = c.ladder ? c.y : c.y - c.depth;
   var bob = c.moving && !c.ladder ? Math.abs(Math.sin(c.t * 13)) * 6 : Math.sin(c.t * 2.5) * 1.5;
   g.save();
@@ -413,12 +421,13 @@ function drawChar(g, c) {
     drawOrn(g, c.holding, c.x + (c.ladder ? 0 : c.face * w * 0.34), footY - h * (c.ladder ? 1.1 : 0.57) - bob, 2.0 * sc, c.t * 3);
   }
   // 닉네임
-  g.save(); g.font = (c.isMe ? 30 : 24) * sc + 'px Jua, sans-serif'; g.textAlign = 'center';
-  var label = c.isMe ? '나 · ' + c.nick : c.nick, ty = footY - h - 14;
+  g.save(); g.font = (PHOTO_MODE ? 38 : c.isMe ? 30 : 24) * sc + 'px Jua, sans-serif'; g.textAlign = 'center';
+  var label = c.isMe && !PHOTO_MODE ? '나 · ' + c.nick : c.nick, ty = footY - h - 14;
   var tw = g.measureText(label).width + 22;
-  g.fillStyle = c.isMe ? 'rgba(212,58,58,.92)' : 'rgba(15,31,61,.6)';
-  g.beginPath(); g.roundRect(c.x - tw / 2, ty - 30 * sc, tw, 38 * sc, 19 * sc); g.fill();
-  g.fillStyle = '#fff'; g.fillText(label, c.x, ty - 2 * sc);
+  g.fillStyle = c.kind === 'santa' ? 'rgba(180,120,10,.92)' : c.isMe && !PHOTO_MODE ? 'rgba(212,58,58,.92)' : 'rgba(15,31,61,.6)';
+  var lk = PHOTO_MODE ? 1.5 : 1; // 단체 사진은 이름표도 크게
+  g.beginPath(); g.roundRect(c.x - tw / 2, ty - 30 * sc * lk, tw, 38 * sc * lk, 19 * sc * lk); g.fill();
+  g.fillStyle = '#fff'; g.fillText(label, c.x, ty - 2 * sc * lk);
   g.restore();
 }
 function drawMailbox(g) {
@@ -434,36 +443,38 @@ function drawMailbox(g) {
 var stars = Array.from({ length: 90 }, function () { return { x: Math.random() * WORLD_W, y: Math.random() * (GROUND - 900), r: 1 + Math.random() * 2.5, p: Math.random() * 6 }; });
 var snow = Array.from({ length: 140 }, function () { return { x: Math.random(), y: Math.random(), r: 1.5 + Math.random() * 3, s: 20 + Math.random() * 50 }; });
 var time = 0, DT = 0;
-function draw() {
-  var g = ctx, s = cam.s, vw = cv.width / s, vh = cv.height / s;
+var PHOTO_MODE = false, PHOTO_CHAR = 1.7;
+function draw(g, V) {
+  g = g || ctx; V = V || { x: cam.x, y: cam.y, s: cam.s, W: cv.width, H: cv.height };
+  var s = V.s, vw = V.W / s, vh = V.H / s, CX = V.x, CY = V.y;
   g.setTransform(1, 0, 0, 1, 0, 0);
   // 하늘 (세계 좌표 기준: 위로 올라갈수록 깊은 밤)
-  g.setTransform(s, 0, 0, s, -cam.x * s, -cam.y * s);
+  g.setTransform(s, 0, 0, s, -CX * s, -CY * s);
   var sky = g.createLinearGradient(0, 0, 0, GROUND);
   sky.addColorStop(0, '#070d24'); sky.addColorStop(0.55, '#1e2d5c'); sky.addColorStop(1, '#4a5d92');
-  g.fillStyle = sky; g.fillRect(cam.x - 10, cam.y - 10, vw + 20, vh + 20);
+  g.fillStyle = sky; g.fillRect(CX - 10, CY - 10, vw + 20, vh + 20);
   // 별
-  stars.forEach(function (st) { g.globalAlpha = 0.5 + Math.sin(time * 2 + st.p) * 0.4; g.fillStyle = '#fff'; g.beginPath(); g.arc(st.x, st.y + cam.y * 0.6, st.r, 0, 7); g.fill(); });
+  stars.forEach(function (st) { g.globalAlpha = 0.5 + Math.sin(time * 2 + st.p) * 0.4; g.fillStyle = '#fff'; g.beginPath(); g.arc(st.x, st.y + CY * 0.6, st.r, 0, 7); g.fill(); });
   g.globalAlpha = 1;
   // 먼 배경(천천히 움직임)
   if (BGF) {
-    var bh = 1000, bw = bh * BGF.width / BGF.height, px = cam.x * 0.45;
+    var bh = 1000, bw = bh * BGF.width / BGF.height, px = CX * 0.45;
     for (var bx = Math.floor(px / bw) * bw - bw; bx < px + vw + bw; bx += bw) {
-      g.drawImage(BGF, bx + cam.x - px, GROUND - bh + 120, bw + 2, bh);
+      g.drawImage(BGF, bx + CX - px, GROUND - bh + 120, bw + 2, bh);
     }
   }
   // 눈 바닥 (위쪽은 배경 눈밭과 부드럽게 이어지게)
   var gg = g.createLinearGradient(0, GROUND - 190, 0, GROUND + 10);
   gg.addColorStop(0, 'rgba(233,241,251,0)'); gg.addColorStop(0.55, 'rgba(233,241,251,.85)'); gg.addColorStop(1, '#e9f1fb');
-  g.fillStyle = gg; g.fillRect(cam.x - 10, GROUND - 190, vw + 20, 200);
-  g.fillStyle = '#e9f1fb'; g.fillRect(cam.x - 10, GROUND + 9, vw + 20, 400);
+  g.fillStyle = gg; g.fillRect(CX - 10, GROUND - 190, vw + 20, 200);
+  g.fillStyle = '#e9f1fb'; g.fillRect(CX - 10, GROUND + 9, vw + 20, Math.max(400, CY + vh - GROUND));
   g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(TREE_X, GROUND + 10, TREE_W * 0.55, 50, 0, 0, 7); g.fill();
   // 트리
   if (IMG.tree) g.drawImage(IMG.tree, TREE_X - TREE_W / 2, TREE_TOP, TREE_W, TREE_H);
   // 꼭대기 별: 모두 산타 편지를 쓰면 켜진다
   g.save(); g.translate(TREE_X, TREE_TOP + 30);
   if (starOn) {
-    starT += DT;
+    if (!V.photo) starT += DT;
     var pulse = 1 + Math.sin(time * 3) * 0.06 + Math.max(0, 0.5 - starT) * 0.8; // 켜지는 순간 크게 반짝
     g.save(); g.rotate(time * 0.25); g.globalAlpha = 0.35 + Math.sin(time * 2) * 0.1; g.fillStyle = '#fff3b0';
     for (var k = 0; k < 12; k++) { g.rotate(Math.PI / 6); g.beginPath(); g.moveTo(-8, 0); g.lineTo(0, -230); g.lineTo(8, 0); g.fill(); }
@@ -472,9 +483,17 @@ function draw() {
   } else {
     g.fillStyle = 'rgba(190,198,212,.75)'; g.strokeStyle = '#6b7280';
   }
-  g.lineWidth = 5; g.beginPath();
-  for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 40 : 95; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
-  g.closePath(); g.fill(); g.stroke(); g.restore();
+  var simg = starOn ? IMG.star : (STAR_DIM || IMG.star);
+  if (simg) { // 제미나이 별 그림: 꺼졌을 때는 어둡게 바랜 그림, 켜지면 원래 금색 + 빛
+    var sh2 = 250, sw2 = sh2 * (simg.naturalWidth || simg.width) / (simg.naturalHeight || simg.height);
+    if (!starOn) g.shadowBlur = 0;
+    g.drawImage(simg, -sw2 / 2, -sh2 * 0.55, sw2, sh2);
+  } else {
+    g.lineWidth = 5; g.beginPath();
+    for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 40 : 95; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    g.closePath(); g.fill(); g.stroke();
+  }
+  g.restore();
   // 오너먼트
   ornaments.forEach(function (o) {
     g.save();
@@ -500,14 +519,15 @@ function draw() {
   chars.filter(function (c) { return c.isMe || c.online; }).sort(function (a, b) { return (a.ladder ? 1 : 0) - (b.ladder ? 1 : 0) || (b.depth - a.depth); }).forEach(function (c) { drawChar(g, c); });
   drawSnowFx(g);
   // 달 자리 미리보기
-  if (me.ladder && me.holding) {
+  if (!V.photo && me.ladder && me.holding) {
     var p = hangSpot(me), ok = canHang(me);
     g.save(); g.setLineDash([8, 8]); g.lineWidth = 4; g.strokeStyle = ok ? '#fff3b0' : 'rgba(255,120,120,.9)';
     g.beginPath(); g.arc(p.x, p.y, 78, 0, 7); g.stroke(); g.restore();
   }
+  if (V.photo) return;
   // 내리는 눈 (화면 기준)
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(255,255,255,.85)';
-  snow.forEach(function (f) { f.y += (0.025 + f.s / 1400) * DT; if (f.y > 1) f.y = 0; g.beginPath(); g.arc((f.x * cv.width + Math.sin(time + f.y * 9) * 20 - cam.x * s * 0.2) % cv.width + (f.x * cv.width - cam.x * s * 0.2 < 0 ? cv.width : 0), f.y * cv.height, f.r * DPR, 0, 7); g.fill(); });
+  snow.forEach(function (f) { f.y += (0.025 + f.s / 1400) * DT; if (f.y > 1) f.y = 0; g.beginPath(); g.arc((f.x * cv.width + Math.sin(time + f.y * 9) * 20 - CX * s * 0.2) % cv.width + (f.x * cv.width - CX * s * 0.2 < 0 ? cv.width : 0), f.y * cv.height, f.r * DPR, 0, 7); g.fill(); });
   var ctag = document.getElementById('countTag');
   var narrow = innerWidth < 640;
   if (OPEN) { var mineL = ornaments.filter(function (o) { return o.forMe; }); ctag.textContent = '💌 ' + (narrow ? '' : '읽은 편지 ') + mineL.filter(function (o) { return o.read; }).length + ' / ' + mineL.length; }
@@ -660,14 +680,15 @@ function throwAt(c, t) {
   balls.push({ from: c, to: t, x0: c.x + c.face * 50, y0: c.y - c.depth - CHAR_H * 0.6, t: 0, dur: 0.35 + Math.abs(t.x - c.x) / 2600 });
   return 'ok';
 }
-function hitChar(t) {
+function hitsMax(c) { return c.kind === 'santa' ? 20 : HITS_MAX; } // 산타 선생님은 20번 맞아야 어질어질
+function hitChar(t, from) {
   for (var i = 0; i < 14; i++) bits.push({ x: t.x, y: t.y - t.depth - CHAR_H * 0.55, vx: (Math.random() - .5) * 420, vy: -Math.random() * 380, life: 0.6 });
   if (!DEMO && !t.isMe) return; // 진짜 반: 맞은 횟수는 맞은 친구 화면이 센다
   if (!canBeHit(t)) return;
-  t.hits = (t.hits || 0) + 1; t.hitAgo = 0; t.hitFlash = 0.25;
-  if (t.hits >= HITS_MAX) {
+  t.hits = (t.hits || 0) + (from && from.kind === 'santa' ? 5 : 1); t.hitAgo = 0; t.hitFlash = 0.25; // 산타 선생님 눈덩이는 5배
+  if (t.hits >= hitsMax(t)) {
     t.hits = 0; t.stunT = STUN_T; t.snowball = false; t.rollT = 0; t.targetX = null; t.moving = false;
-    if (t.isMe) toast('으앗! 5초 동안 어질어질… 💫');
+    if (t.isMe) toast(t.kind === 'santa' ? '으앗! 산타 선생님도 5초 동안 어질어질… 💫' : '으앗! 5초 동안 어질어질… 💫');
   }
 }
 // 쌓기: 가까운 짓다 만 눈사람에 보태거나, 새 자리를 만든다
@@ -691,7 +712,8 @@ function stack(c) {
     if (!s) { var why0 = siteOk(c.x); if (why0) return why0; }
     c.snowball = false; c.pose = 'hang'; c.poseT = 0.35;
     pendingStacks.push({ x: s ? s.x : Math.round(c.x) });
-    if (s) { s.n++; s.pop = 0.25; } else snowmen.push({ id: 'tmp', x: Math.round(c.x), n: 1, pop: 0.25, tmp: true });
+    var inc = c.kind === 'santa' ? 5 : 1; // 산타 선생님은 5배
+    if (s) { s.n = Math.min(SM_TOTAL, s.n + inc); s.pop = 0.25; } else snowmen.push({ id: 'tmp', x: Math.round(c.x), n: inc, pop: 0.25, tmp: true });
     return 'ok';
   }
   if (!s) { var why = siteOk(c.x); if (why) return why; s = { x: c.x, n: 0, deco: null, makers: {}, pop: 0 }; snowmen.push(s); }
@@ -820,9 +842,9 @@ function drawSnowExtras(g, c, h, w, footY, bob) {
   if (c.hits && !c.stunT && !c.immuneT) {
     g.save(); g.font = '22px Jua, sans-serif'; g.textAlign = 'center';
     var ty2 = footY - h - 62;
-    g.fillStyle = c.hits >= 7 ? 'rgba(212,58,58,.92)' : 'rgba(58,123,213,.9)';
-    g.beginPath(); g.roundRect(c.x - 36, ty2 - 22, 72, 30, 15); g.fill();
-    g.fillStyle = '#fff'; g.fillText('❄ ' + c.hits + '/' + HITS_MAX, c.x, ty2);
+    g.fillStyle = c.hits >= hitsMax(c) * 0.7 ? 'rgba(212,58,58,.92)' : 'rgba(58,123,213,.9)';
+    g.beginPath(); g.roundRect(c.x - 40, ty2 - 22, 80, 30, 15); g.fill();
+    g.fillStyle = '#fff'; g.fillText('❄ ' + c.hits + '/' + hitsMax(c), c.x, ty2);
     g.restore();
   }
 }
@@ -861,7 +883,7 @@ function updateSnow(dt) {
     // 한동안 안 맞으면 맞은 횟수가 줄어든다 (6초 뒤부터 3초마다 1)
     if (c.hits) { c.hitAgo = (c.hitAgo || 0) + dt; if (c.hitAgo > 6) { c.hits--; c.hitAgo = 3; } }
   });
-  balls = balls.filter(function (b) { b.t += dt; if (b.t >= b.dur) { hitChar(b.to); return false; } return true; });
+  balls = balls.filter(function (b) { b.t += dt; if (b.t >= b.dur) { hitChar(b.to, b.from); return false; } return true; });
   bits = bits.filter(function (b) { b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 1200 * dt; return b.life > 0; });
   snowmen.forEach(function (s) { if (s.pop > 0) s.pop = Math.max(0, s.pop - dt); if (s.doneT != null) s.doneT += dt; });
 }
@@ -997,6 +1019,7 @@ document.getElementById('lClose').onclick = function () { document.getElementByI
 
 /* ===== 사진 (지금 보이는 화면만) ===== */
 document.getElementById('camBtn').onclick = function () {
+  if (me.teacher) { document.getElementById('m-photomode').classList.remove('hidden'); return; } // 자유 / 자동 배치 고르기
   var f = document.getElementById('flash'); f.style.transition = 'none'; f.style.opacity = 1;
   requestAnimationFrame(function () { f.style.transition = 'opacity .5s'; f.style.opacity = 0; });
   try {
@@ -1011,8 +1034,96 @@ document.getElementById('camBtn').onclick = function () {
     setTimeout(function () { document.getElementById('m-photo').classList.remove('hidden'); }, 250);
   } catch (e) { toast('PC에서 파일로 열면 사진이 안 찍혀요. 링크로 열어 주세요.'); }
 };
+/* ===== 단체 사진: 산타 선생님이 누르면 모두 화면에 3·2·1 → 트리 앞에 반 전체가 줄 서서 찰칵 ===== */
+var photoBusy = false;
+document.getElementById('m-photomode').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-pm]'); if (!b) return;
+  this.classList.add('hidden'); startGroupPhoto(true, b.dataset.pm);
+});
+// mode: 'free' = 있는 그대로, 'auto' = 반 전체가 트리 앞에 줄 서기
+function startGroupPhoto(mine, mode) {
+  if (photoBusy || !GAME_ON) return; photoBusy = true;
+  if (mine && !DEMO) pendingEv.push({ id: Math.random().toString(36).slice(2, 10), k: mode === 'auto' ? 'pa' : 'ph', to: 0 });
+  toast(mode === 'auto' ? '📸 단체 사진! 모두 트리 앞에 줄 서요' : '📸 산타 선생님이 단체 사진을 찍어요! 그대로 멈춰요');
+  var cd = document.getElementById('photoCount'), n = 3;
+  cd.textContent = n; cd.classList.remove('hidden');
+  var iv = setInterval(function () {
+    if (--n > 0) { cd.textContent = n; return; }
+    clearInterval(iv); cd.classList.add('hidden'); photoBusy = false;
+    snapGroup(mode);
+  }, 1000);
+}
+function snapGroup(mode) {
+  var f = document.getElementById('flash'); f.style.transition = 'none'; f.style.opacity = 1;
+  requestAnimationFrame(function () { f.style.transition = 'opacity .6s'; f.style.opacity = 0; });
+  // 트리 꼭대기부터 바닥까지 광장 전체. 캐릭터만 조금 크게(겹쳐도 괜찮음).
+  var top = TREE_TOP - 280, bottom = GROUND + 430, hW = bottom - top, wW = hW * 4 / 3;
+  var c = document.createElement('canvas'); c.width = 2400; c.height = 1800;
+  var x = c.getContext('2d');
+  var restore = mode === 'auto' ? lineUp(wW) : null; // 자동 배치: 잠깐 줄 세워 찍고 다시 제자리로
+  PHOTO_MODE = true;
+  try { draw(x, { x: TREE_X - wW / 2, y: top, s: c.height / hW, W: c.width, H: c.height, photo: true }); }
+  finally { PHOTO_MODE = false; if (restore) restore(); }
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  var bh = 200, gr = x.createLinearGradient(0, c.height - bh * 1.5, 0, c.height);
+  gr.addColorStop(0, 'rgba(15,31,61,0)'); gr.addColorStop(1, 'rgba(15,31,61,.88)');
+  x.fillStyle = gr; x.fillRect(0, c.height - bh * 1.5, c.width, bh * 1.5);
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '90px Jua, sans-serif';
+  x.fillText('🎄 2026 크리스마스 · ' + (P ? P.classId + '반' : '우리 반') + ' 단체 사진', c.width / 2, c.height - 80);
+  try {
+    document.getElementById('photoImg').src = c.toDataURL('image/png');
+    setTimeout(function () { document.getElementById('m-photo').classList.remove('hidden'); }, 300);
+  } catch (e) { toast('PC에서 파일로 열면 사진이 안 찍혀요. 링크로 열어 주세요.'); }
+}
+// 자동 배치: 반 전체(접속 안 한 친구도) + 산타 선생님이 트리 앞에 줄 선다. 앞뒤 줄은 반 칸씩 엇갈림.
+function lineUp(wW) {
+  var people = chars.filter(function (c) { return c.kind && (c.isMe || c.kind !== 'santa' || c.online); });
+  var santa = people.filter(function (c) { return c.kind === 'santa'; })[0];
+  var kids = people.filter(function (c) { return c !== santa; }).sort(function (a, b) { return a.no - b.no; });
+  var KEYS = ['x', 'y', 'depth', 'face', 'holding', 'snowball', 'stunT', 'immuneT', 'rollT', 'ladder', 'moving', 'pose', 'poseT', 'hits', 'online', 't'];
+  var saved = people.map(function (c) { var o = {}; KEYS.forEach(function (k) { o[k] = c[k]; }); return o; });
+  var savedBalls = balls, savedBits = bits; balls = []; bits = [];
+  var N = kids.length, rows = N <= 8 ? 1 : N <= 18 ? 2 : N <= 30 ? 3 : 4, perRow = Math.max(1, Math.ceil(N / rows));
+  var minX, maxX;
+  function place(c, px, foot, sc) {
+    c.depth = 900 * (1 - sc); c.y = foot + c.depth; c.x = px; c.face = px < TREE_X - 5 ? 1 : px > TREE_X + 5 ? -1 : 1;
+    c.holding = null; c.snowball = false; c.stunT = 0; c.immuneT = 0; c.rollT = 0; c.ladder = null; c.moving = false; c.pose = null; c.hits = 0; c.online = true;
+    c.t = (c.no || 0) * 0.37;
+    var half = CHAR_H * sc * PHOTO_CHAR * 0.4; minX = Math.min(minX, px - half); maxX = Math.max(maxX, px + half);
+  }
+  function layout(k) {
+    minX = TREE_X; maxX = TREE_X; var prevPar = null;
+    for (var r = 0; r < rows; r++) {
+      var row = kids.slice(r * perRow, (r + 1) * perRow), front = r === rows - 1;
+      var sc = k * (0.85 + r * (rows > 1 ? 0.4 / (rows - 1) : 0.3)), foot = GROUND + 100 - (rows - 1 - r) * 230; // 뒷줄일수록 위·작게
+      if (front && santa) row.splice(Math.floor(row.length / 2), 0, santa); // 산타 선생님은 앞줄 가운데
+      var par = row.length % 2, want = prevPar === null ? par : 1 - prevPar; prevPar = want;
+      var gap = CHAR_H * sc * PHOTO_CHAR * 0.78, x0 = TREE_X - gap * (row.length - 1) / 2 + (par === want ? 0 : gap * 0.5);
+      row.forEach(function (c, i) { place(c, x0 + i * gap, foot, c === santa ? sc * 1.15 : sc); });
+    }
+    if (santa && !rows) place(santa, TREE_X, GROUND, 1.15);
+  }
+  var k = 1;
+  for (var it = 0; it < 4; it++) { layout(k); var span = 2 * Math.max(TREE_X - minX, maxX - TREE_X) + 100; if (span <= wW) break; k *= wW / span; }
+  return function () {
+    people.forEach(function (p, i) { KEYS.forEach(function (key) { p[key] = saved[i][key]; }); });
+    balls = savedBalls; bits = savedBits;
+  };
+}
 document.getElementById('photoClose').onclick = function () { document.getElementById('m-photo').classList.add('hidden'); };
 
+// 꺼진 별: 별 그림을 회색빛으로 어둡게 바꿔 둔다 (모두 산타 편지를 쓰면 원래 금색으로 켜짐)
+var STAR_DIM = null;
+function makeStarDim() {
+  if (!IMG.star) return;
+  try {
+    var c = document.createElement('canvas'); c.width = IMG.star.naturalWidth; c.height = IMG.star.naturalHeight;
+    var x = c.getContext('2d'); x.drawImage(IMG.star, 0, 0);
+    var d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+    for (var i = 0; i < p.length; i += 4) { var l = (p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11) * 0.62 + 30; p[i] = l * 0.95; p[i + 1] = l; p[i + 2] = l * 1.12; }
+    x.putImageData(d, 0, 0); STAR_DIM = c;
+  } catch (e) { STAR_DIM = null; }
+}
 var BGF = null; // 위쪽 하늘을 투명하게 흐린 배경 (하늘 그라데이션과 이어지게)
 function fadeBg() {
   if (!IMG.bg) return;
@@ -1027,7 +1138,7 @@ function fadeBg() {
 /* =====================================================================
  * 시작: 입장 → (닉네임·캐릭터) → 광장 / 선생님 화면
  * ===================================================================== */
-var S = { code: '', pw: '', words: null, taken: [], nick: '', kind: '', hasNick: false, admin: null, cls: '' };
+var S = { code: '', pw: '', words: null, taken: [], nick: '', kind: '', hasNick: false, admin: null, cls: '', classPw: '', pickNo: 0, pickSet: false, teacher: false };
 var P = null;                    // 광장 데이터 (서버 plaza)
 var GAME_ON = false, LOOP_ON = false, needPlaza = false, plazaVer = '', plazaBusy = false, lastPlaza = 0;
 var pendingEv = [], pendingStacks = [], pendingDeco = null, seenEv = {};
@@ -1036,7 +1147,7 @@ var SYNC_MS = 2500, syncFails = 0, holdNoticeShown = false;
 function show(id) {
   GAME_ON = false;
   document.body.classList.add('scr-mode'); document.body.classList.remove('game-mode'); document.documentElement.classList.remove('game-mode');
-  ['v-loading', 'v-login', 'v-nick', 'v-tlogin', 'v-teacher'].forEach(function (v) { $(v).classList.toggle('hidden', v !== id); });
+  ['v-loading', 'v-login', 'v-pick', 'v-nick', 'v-tlogin', 'v-teacher'].forEach(function (v) { $(v).classList.toggle('hidden', v !== id); });
   window.scrollTo(0, 0);
 }
 function busy(btn, on) { if (btn) btn.disabled = on; }
@@ -1059,15 +1170,54 @@ function busy(btn, on) { if (btn) btn.disabled = on; }
   })();
 })();
 
-/* --- 학생: 입장 --- */
-$('codeInput').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 4); });
-$('codeInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('loginBtn').click(); });
+/* --- 학생: 입장 (반 암호 → 번호 → 비밀번호 4자리) --- */
+$('classPwInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('loginBtn').click(); });
 $('loginBtn').onclick = function () {
-  var code = $('codeInput').value.trim(), btn = this;
-  if (code.length !== 4) return toast('비밀 코드 4자리를 넣어 주세요.');
+  var pw = $('classPwInput').value.replace(/\s+/g, ''), btn = this;
+  if (!pw) return toast('칠판에 적힌 반 암호를 넣어 주세요.');
   busy(btn, true);
-  api('login', { code: code }).then(function (r) { S.code = code; store.set('santa-code', code); afterLogin(r); })
+  api('classEnter', { classPw: pw }).then(function (r) { S.classPw = pw; showPick(r); })
     .catch(function (e) { toast(errMsg(e)); }).then(function () { busy(btn, false); });
+};
+function showPick(r) {
+  $('pickWho').textContent = r.classId + '반 친구, 반가워요! 내 번호를 눌러요.';
+  $('noGrid').innerHTML = r.nos.map(function (n) {
+    return '<button data-no="' + n.no + '" data-set="' + (n.set ? 1 : 0) + '" class="' + (n.set ? 'set' : '') + '">' + n.no + (n.set ? '<small>🔒</small>' : '<small>&nbsp;</small>') + '</button>';
+  }).join('');
+  $('pickPart').classList.remove('hidden'); $('pinPart').classList.add('hidden'); $('pickTitle').textContent = '내 번호를 눌러 줘!';
+  show('v-pick');
+}
+$('noGrid').onclick = function (e) {
+  var b = e.target.closest('[data-no]'); if (!b) return;
+  S.pickNo = Number(b.dataset.no); S.pickSet = b.dataset.set === '1';
+  $('pinWho').textContent = S.pickNo + '번';
+  $('pickTitle').textContent = S.pickSet ? '비밀번호를 넣어 줘!' : '비밀번호를 정해 줘!';
+  $('pinHelp').innerHTML = S.pickSet ? '처음에 정한 <b>숫자 4자리</b>를 넣어요.' : '처음이에요! <b>나만 아는 숫자 4자리</b>를 정해요.<br>휴대폰·통장 비밀번호는 쓰지 마세요. 잊으면 선생님께 말해요.';
+  $('pin2Box').classList.toggle('hidden', S.pickSet);
+  $('pinInput').value = ''; $('pin2Input').value = '';
+  $('pickPart').classList.add('hidden'); $('pinPart').classList.remove('hidden');
+  setTimeout(function () { $('pinInput').focus(); }, 50);
+};
+['pinInput', 'pin2Input'].forEach(function (id) {
+  $(id).addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 4); });
+  $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') $('pinBtn').click(); });
+});
+$('pinBack').onclick = function () { $('pickPart').classList.remove('hidden'); $('pinPart').classList.add('hidden'); $('pickTitle').textContent = '내 번호를 눌러 줘!'; };
+$('pickBack').onclick = function () { show('v-login'); };
+$('pinBtn').onclick = function () {
+  var pin = $('pinInput').value, btn = this;
+  if (pin.length !== 4) return toast('숫자 4자리를 넣어 주세요.');
+  if (!S.pickSet && $('pin2Input').value !== pin) return toast('두 번 넣은 숫자가 달라요. 다시 넣어 주세요.');
+  if (!S.pickSet && !confirm(S.pickNo + '번이 맞나요? 내 번호가 아니면 친구가 못 들어와요.')) return;
+  busy(btn, true);
+  api('pinLogin', { classPw: S.classPw, no: S.pickNo, pin: pin }).then(function (r) {
+    S.code = r.code; store.set('santa-code', r.code);
+    if (r.first) toast('비밀번호를 정했어요! 이 기기는 다음부터 바로 들어와요 🔑');
+    return api('login', { code: r.code }).then(afterLogin);
+  }).catch(function (e) {
+    var m = errMsg(e); toast(m);
+    if (/비밀번호가 맞지/.test(m)) { $('pinInput').value = ''; $('pinInput').focus(); }
+  }).then(function () { busy(btn, false); });
 };
 $('toTeacher').onclick = function () { show('v-tlogin'); };
 $('toStudent').onclick = function () { show('v-login'); };
@@ -1113,7 +1263,7 @@ function ensureImages() {
   if (imgReady) return imgReady;
   imgReady = new Promise(function (res) {
     loadAll(function () {
-      fadeBg();
+      fadeBg(); makeStarDim();
       if (IMG.tree) { TREE_H = 2800; TREE_BR = 0.93; } else { IMG.tree = IMG.tree0; TREE_H = 2050; TREE_BR = 0.86; }
       TREE_W = IMG.tree ? TREE_H * IMG.tree.naturalWidth / IMG.tree.naturalHeight : TREE_H * 0.6;
       TREE_TOP = GROUND - TREE_H + 20;
@@ -1126,26 +1276,29 @@ function ensureImages() {
 /* --- 광장 들어가기 --- */
 function enterPlaza() {
   show('v-loading'); $('loadMsg').textContent = '광장으로 가는 중…';
-  Promise.all([ensureImages(), api('plaza', { code: S.code })]).then(function (r) {
+  Promise.all([ensureImages(), plazaCall()]).then(function (r) {
     applyPlaza(r[1], true); startGame(); setTimeout(syncTick, 300);
   }).catch(function (e) {
-    toast(errMsg(e)); store.set('santa-code', ''); show('v-login');
+    toast(errMsg(e));
+    if (S.teacher) { S.teacher = false; show('v-teacher'); return; }
+    store.set('santa-code', ''); show('v-login');
   });
 }
+function plazaCall() { return S.teacher ? api('adminPlaza', { pw: S.pw, classId: S.cls }) : api('plaza', { code: S.code }); }
 function startGame() {
   document.body.classList.remove('scr-mode'); document.body.classList.add('game-mode'); document.documentElement.classList.add('game-mode');
   GAME_ON = true; resize();
   $('openMode').classList.toggle('hidden', !DEMO); $('snowOpen').classList.toggle('hidden', !DEMO); $('fightSw').classList.toggle('hidden', !DEMO);
   cam.x = me.x - cv.width / cam.s / 2; cam.y = GROUND - cv.height / cam.s * 0.82;
   $('dday').textContent = ddayText(); lastBtn = '';
-  if (store.get('santa-intro-seen') !== '1') showIntro();
+  if (store.get('santa-intro-seen') !== '1' && !S.teacher) showIntro();
   if (!LOOP_ON) { LOOP_ON = true; requestAnimationFrame(loop); }
 }
 function hash(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function applyPlaza(p, first) {
   P = p; lastPlaza = Date.now();
   TIME_OFF = new Date(p.now).getTime() - Date.now(); OPEN_AT = new Date(p.openAt).getTime();
-  me.no = p.me.no; me.nick = p.me.nick; me.kind = p.me.kind; me.santaDone = p.me.santaDone;
+  me.no = p.me.no; me.nick = p.me.nick; me.kind = p.me.kind; me.santaDone = p.me.santaDone; me.teacher = !!p.teacher;
   setRoster(p.students);
   fightOn = p.fight;
   var keep = ornaments.filter(function (o) { return o.mine && !o.key; }); // 거는 중인 내 오너먼트
@@ -1154,10 +1307,11 @@ function applyPlaza(p, first) {
   }).concat(keep);
   if (first && !me.holding) { var u = p.myLetters.filter(function (l) { return !l.hung; })[0]; if (u) { me.holding = u.orn; me.holdingTo = u.to; } }
   var wasOpen = OPEN; OPEN = p.open;
-  if (OPEN) { me.holding = null; loadInbox(!wasOpen && !first); }
+  if (OPEN) { me.holding = null; if (!me.teacher) loadInbox(!wasOpen && !first); }
   var was = starOn; starOn = santaTotal() > 0 && santaCount() >= santaTotal();
   if (starOn && !was && !first) { starT = 0; toast('⭐ 모두 산타 편지를 썼어요! 우리 반 별이 켜졌어요'); }
-  $('meTag').innerHTML = esc(p.classId) + '반 ' + me.no + '번<span class="long"> · ' + esc(me.nick) + '</span>';
+  $('meTag').innerHTML = me.teacher ? '🎅 ' + esc(p.classId) + '반<span class="long"> · 산타 선생님</span>' : esc(p.classId) + '반 ' + me.no + '번<span class="long"> · ' + esc(me.nick) + '</span>';
+  $('camBtn').title = me.teacher ? '단체 사진 찍기' : '사진 찍기';
   $('dday').textContent = ddayText();
   if (!holdNoticeShown && p.myLetters.some(function (l) { return l.status === '보류'; })) {
     holdNoticeShown = true; setTimeout(function () { toast('⚠️ 선생님이 편지 고치기를 부탁했어요. 우체통에서 확인해요'); }, 1500);
@@ -1167,7 +1321,7 @@ function applyPlaza(p, first) {
 function reloadPlaza() {
   if (plazaBusy || Date.now() - lastPlaza < 2500) return;
   plazaBusy = true; needPlaza = false;
-  api('plaza', { code: S.code }).then(function (p) { applyPlaza(p, false); }).catch(function () {}).then(function () { plazaBusy = false; });
+  plazaCall().then(function (p) { applyPlaza(p, false); }).catch(function () {}).then(function () { plazaBusy = false; });
 }
 // 25일: 나에게 온 편지를 오너먼트에 붙인다. 트리에 안 걸린 편지는 트리 아래쪽 빈자리에 걸어 준다.
 function loadInbox(announce) {
@@ -1200,10 +1354,10 @@ function myState() {
     im: me.immuneT ? 1 : 0, hits: me.hits || 0, m: me.moving ? 1 : 0, p: me.pose || '' };
 }
 function syncTick() {
-  if (DEMO || !S.code) return;
+  if (DEMO || (!S.code && !S.teacher)) return;
   if (!GAME_ON || document.hidden) return setTimeout(syncTick, SYNC_MS);
   if (!OPEN && Date.now() + TIME_OFF >= OPEN_AT) needPlaza = true;
-  var args = { code: S.code, s: myState() };
+  var args = S.teacher ? { tpw: S.pw, cls: S.cls, s: myState() } : { code: S.code, s: myState() };
   if (pendingEv.length) { args.ev = pendingEv; pendingEv = []; }
   if (pendingStacks.length) { args.st = pendingStacks; pendingStacks = []; }
   if (pendingDeco) { args.deco = pendingDeco; pendingDeco = null; }
@@ -1223,7 +1377,7 @@ function applySync(r) {
   friends.forEach(function (f) { if (!seen[f.no] && f.online && now - (f.lastSeen || 0) > 12000) f.online = false; });
   Object.keys(r.ev).forEach(function (no) {
     var from = friendByNo(no);
-    r.ev[no].forEach(function (e) { var k = no + ':' + e.id; if (seenEv[k]) return; seenEv[k] = now; if (e.k === 't') remoteThrow(from, e.to); });
+    r.ev[no].forEach(function (e) { var k = no + ':' + e.id; if (seenEv[k]) return; seenEv[k] = now; if (e.k === 't') remoteThrow(from, e.to); else if ((e.k === 'ph' || e.k === 'pa') && Number(no) === 0) startGroupPhoto(false, e.k === 'pa' ? 'auto' : 'free'); });
   });
   Object.keys(seenEv).forEach(function (k) { if (now - seenEv[k] > 60000) delete seenEv[k]; });
   applySnowmen(r.sm);
@@ -1285,14 +1439,17 @@ function applySnowmen(list) {
 
 /* --- 캐릭터 바꾸기·나가기 --- */
 $('meTag').onclick = function () {
-  if (DEMO) return;
+  if (DEMO || me.teacher) return;
   renderKinds('kindPick2', me.kind, function (k) {
     api('claimNickname', { code: S.code, kind: k }).then(function () { me.kind = k; needPlaza = true; $('m-kind').classList.add('hidden'); toast('캐릭터를 바꿨어요!'); })
       .catch(function (e) { toast(errMsg(e)); });
   });
   $('m-kind').classList.remove('hidden');
 };
-$('logoutBtn').onclick = function () { store.set('santa-code', ''); location.reload(); };
+$('logoutBtn').onclick = function () {
+  if (S.teacher) { S.teacher = false; GAME_ON = false; reloadAdmin(); show('v-teacher'); return; }
+  store.set('santa-code', ''); location.reload();
+};
 
 /* =====================================================================
  * 선생님 화면
@@ -1343,21 +1500,26 @@ function renderClassPanel(c) {
     '<div class="muted">한 통도 못 받은 학생: ' + (noLetter.length ? noLetter.join(', ') + '번' : '없음 ✅') + '</div>' +
     '<div class="t-tools"><button class="small ' + (c.fight ? 'fight-on' : 'gray') + '" id="fightBtn">❄️ 눈싸움 ' + (c.fight ? '켜짐 → 끄기' : '꺼짐 → 켜기') + '</button></div>' +
     '<p class="muted" style="margin:6px 0 0">눈싸움을 꺼도 눈사람 만들기는 돼요. 산타 편지를 다 쓴 학생만 눈 놀이를 할 수 있어요.</p></div>';
-  h += '<div><h3 style="margin:4px 0 8px">🎅 산타 배정 · 🖨️ 쪽지</h3>' +
+  h += '<div><h3 style="margin:4px 0 8px">🔑 반 암호</h3>' +
+    '<div class="t-tools" style="margin:0 0 6px"><b class="jua" style="font-size:26px;color:#b45309">' + esc(c.pw) + '</b>' +
+    '<button class="small green" id="boardBtn">📺 칠판에 띄우기</button><button class="small gray" id="pwBtn">암호 바꾸기</button></div>' +
+    '<p class="muted" style="margin:0 0 12px">학생은 주소로 들어와 반 암호 → 내 번호 → 비밀번호 4자리(처음에 스스로 정함)를 넣어요. 쪽지는 필요 없어요.</p>' +
+    '<div class="t-tools" style="margin:0 0 12px"><button class="small" id="santaGo">🎅 산타로 광장 들어가기</button></div>' +
+    '<h3 style="margin:4px 0 8px">🎅 산타 배정</h3>' +
     '<div class="t-tools" style="margin:0 0 8px"><b class="jua">결번</b><input id="skipInput" placeholder="예: 3, 15 (없으면 비움)" value="' + esc((c.skip || []).join(', ')) + '" style="flex:1;min-width:140px;font-size:16px;padding:8px"></div>' +
     '<div class="row" style="flex-wrap:wrap"><button class="small" id="assignBtn">' + (assigned ? '산타 다시 배정' : '산타 배정하기') + '</button>' +
-    '<button class="small green" id="printBtn">비밀 코드 쪽지 인쇄</button></div>' +
+    '</div>' +
     '<p class="muted">결번(전출·제적)만 적어요. 결석생은 빼지 말고 나중에 링크를 주면 돼요. 결번을 뺀 학생끼리 모두 한 명에게 꼭 쓰고, 한 명에게서 꼭 받아요.' + ((c.skip || []).length ? ' <b>지금 결번: ' + c.skip.join(', ') + '번</b> (명단·편지 목록에서 빠져요)' : '') + '</p>' +
     (assigned ? '<div class="t-tools"><b class="jua">🔁 두 학생 짝 바꾸기</b><select id="swA">' + opts + '</select><select id="swB">' + opts + '</select><button class="small" id="swapBtn">바꾸기</button></div>' +
       '<p class="muted" style="margin:4px 0 0">전학·결석 등으로 맡은 친구를 바꿀 때 써요. 이미 산타 편지를 쓴 학생은 바꿀 수 없어요.</p>' : '') + '</div>';
   h += '</div>';
-  h += '<details><summary class="jua" style="cursor:pointer;font-size:18px;margin-bottom:8px">👥 학생 목록 (번호 · 코드 · 닉네임)</summary>' +
-    '<div style="overflow:auto"><table><tr><th>번호</th><th>비밀코드</th><th>닉네임</th><th>산타 대상</th><th>산타 편지</th><th>보낸/받은</th><th></th></tr>' +
+  h += '<details><summary class="jua" style="cursor:pointer;font-size:18px;margin-bottom:8px">👥 학생 목록 (번호 · 비밀번호 · 닉네임)</summary>' +
+    '<div style="overflow:auto"><table><tr><th>번호</th><th>비밀번호</th><th>닉네임</th><th>산타 대상</th><th>산타 편지</th><th>보낸/받은</th><th></th></tr>' +
     st.map(function (s) {
-      return '<tr><td>' + s.no + '</td><td>' + esc(s.code) + '</td><td>' + (s.kind ? '<img class="kind-mini" src="' + BASE + s.kind + '_1.png" alt=""> ' : '') + (s.nick ? esc(s.nick) : '<span class="muted">아직</span>') + '</td>' +
+      return '<tr><td>' + s.no + '</td><td>' + (s.pinSet ? '정함 ✅' : '<span class="muted">아직</span>') + '</td><td>' + (s.kind ? '<img class="kind-mini" src="' + BASE + s.kind + '_1.png" alt=""> ' : '') + (s.nick ? esc(s.nick) : '<span class="muted">아직</span>') + '</td>' +
         '<td>' + (s.santaFor ? s.santaFor + '번' : '-') + '</td><td>' + (s.santaFor ? (s.wroteSanta ? '✅' : '❌') : '-') + '</td>' +
         '<td>' + s.sent + ' / ' + s.received + '</td>' +
-        '<td>' + (s.nick ? '<button class="small gray" data-reset="' + s.no + '">닉네임 초기화</button>' : '') + '</td></tr>';
+        '<td>' + (s.pinSet ? '<button class="small gray" data-pinreset="' + s.no + '">비밀번호 초기화</button> ' : '') + (s.nick ? '<button class="small gray" data-reset="' + s.no + '">닉네임 초기화</button>' : '') + '</td></tr>';
     }).join('') + '</table></div></details>';
   h += '<h3 style="margin:18px 0 8px">💌 편지 미리 보기</h3>' +
     '<div class="tabs" id="lf">' + [['all', '전체'], ['보류', '보류'], ['수정됨', '고쳐서 다시 냄'], ['santa', '산타 편지만']].map(function (f) {
@@ -1383,7 +1545,12 @@ function renderClassPanel(c) {
     if (skip && !confirm('결번 ' + skip + '번을 빼고 배정할까요? 이 번호는 광장과 친구 목록에서 빠져요.')) return;
     adminDo('assignSanta', { classId: c.id, skip: skip }, '산타 배정을 마쳤어요! 🎅');
   };
-  $('printBtn').onclick = function () { printSlips(c); };
+  $('boardBtn').onclick = function () { showBoard(c); };
+  $('pwBtn').onclick = function () {
+    var v = prompt('새 반 암호를 넣어 주세요. (띄어쓰기 없이 2~12자, 예: 눈사람27)', c.pw); if (v === null) return;
+    adminDo('setClassPw', { classId: c.id, classPw: v }, '반 암호를 바꿨어요.');
+  };
+  $('santaGo').onclick = function () { S.teacher = true; enterPlaza(); };
   $('fightBtn').onclick = function () { adminDo('setFight', { classId: c.id, on: !c.fight }, c.fight ? '눈싸움을 껐어요. 학생 화면에 곧 반영돼요.' : '눈싸움을 켰어요.'); };
   if ($('swapBtn')) {
     $('swB').selectedIndex = Math.min(1, st.length - 1);
@@ -1405,6 +1572,10 @@ $('classPanel').addEventListener('click', function (e) {
     adminDo('setLetterStatus', { id: b.dataset.hold, status: '보류', memo: memo }, '보류했어요. 학생 화면에 부탁이 보여요.'); return;
   }
   if ((b = e.target.closest('[data-ok]'))) { adminDo('setLetterStatus', { id: b.dataset.ok, status: '정상' }, '정상으로 바꿨어요.'); return; }
+  if ((b = e.target.closest('[data-pinreset]'))) {
+    if (!confirm(b.dataset.pinreset + '번 학생의 비밀번호를 지울까요? 그 번호로 들어와 있던 기기도 나가고, 학생이 다시 정하게 돼요.')) return;
+    adminDo('resetPin', { classId: S.cls, no: Number(b.dataset.pinreset) }, '비밀번호를 지웠어요. 학생이 다시 정하면 돼요.'); return;
+  }
   if ((b = e.target.closest('[data-reset]'))) {
     if (!confirm(b.dataset.reset + '번 학생의 닉네임을 지울까요? 학생이 다시 고르게 돼요.')) return;
     adminDo('resetNickname', { classId: S.cls, no: Number(b.dataset.reset) }, '닉네임을 지웠어요.');
@@ -1423,13 +1594,14 @@ $('copyUrl').onclick = function () {
   var u = studentUrl();
   (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { toast('주소를 복사했어요.'); }).catch(function () { prompt('아래 주소를 복사해 주세요.', u); });
 };
-function printSlips(c) {
-  var u = studentUrl();
-  $('print-area').innerHTML = c.students.map(function (s) {
-    return '<div class="slip"><div>🎄 산타 되어주기</div><div style="font-size:13pt;margin-top:2mm">' + esc(c.id) + '반 ' + s.no + '번</div>' +
-      '<div class="c">' + esc(s.code) + '</div><div style="font-size:9pt">비밀 코드 · 친구에게 보여 주지 마세요</div><div class="u">' + esc(u) + '</div></div>';
-  }).join('');
-  setTimeout(function () { window.print(); }, 100);
+// 칠판(TV)에 크게 띄우기: 주소 + 반 암호
+function showBoard(c) {
+  var d = document.createElement('div'); d.className = 'board';
+  d.innerHTML = '<div class="b1">🎅 산타 되어주기 · ' + esc(c.id) + '반</div><div class="b1" style="font-size:3.4vw;color:#c7d2fe">반 암호</div>' +
+    '<div class="b2">' + esc(c.pw) + '</div><div class="b3">' + esc(studentUrl()) + '</div>' +
+    '<div class="b4">반 암호 → 내 번호 → 나만 아는 숫자 4자리 (처음에 정해요)</div><div class="b3" style="font-size:1.6vw">화면을 누르면 닫혀요</div>';
+  d.onclick = function () { d.remove(); };
+  $('screens').appendChild(d);
 }
 
 /* --- 시작 --- */
@@ -1454,7 +1626,7 @@ function start() {
     return;
   }
   var code = store.get('santa-code');
-  if (code) api('login', { code: code }).then(function (r) { S.code = code; afterLogin(r); }).catch(function () { store.set('santa-code', ''); show('v-login'); });
+  if (code) api('login', { code: code }).then(function (r) { S.code = code; afterLogin(r); }).catch(function (e) { store.set('santa-code', ''); show('v-login'); if (code.length > 4) toast('다시 들어와 주세요. 반 암호부터 넣어요.'); });
   else show('v-login');
 }
 start();

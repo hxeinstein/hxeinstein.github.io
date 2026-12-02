@@ -4,9 +4,9 @@
 window.MOCK = (function () {
   var KEY = 'santa-mock-db', TKEY = 'santa-mock-time', LKEY = 'santa-mock-live:';
   function seed() {
-    var db = { settings: { adminPw: '0000', openAt: '2026-12-25T00:00:00+09:00' }, classes: [{ id: '1-3', fight: true }], students: [], letters: [], _dirty: {} };
+    var db = { settings: { adminPw: '0000', openAt: '2026-12-25T00:00:00+09:00' }, classes: [{ id: '1-3', fight: true, pw: '눈사람' }], students: [], letters: [], _dirty: {} };
     var nicks = ['반짝이는 루돌프', '포근한 눈사람', '졸린 진저쿠키', '수줍은 순록', '따끈한 코코아', '신난 펭귄'];
-    for (var i = 1; i <= 8; i++) db.students.push({ classId: '1-3', no: i, code: String(1000 + i), nick: nicks[i - 1] || '', kind: i <= 6 ? SANTA.KINDS[i % 8] : '', santaFor: (i % 8) + 1 });
+    for (var i = 1; i <= 8; i++) db.students.push({ classId: '1-3', no: i, code: String(1000 + i), nick: nicks[i - 1] || '', kind: i <= 6 ? SANTA.KINDS[i % 8] : '', santaFor: (i % 8) + 1, pin: i <= 6 ? String(1000 + i) : '' });
     return db;
   }
   function load() { try { var s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch (e) {} var db = seed(); save(db); return db; }
@@ -27,7 +27,7 @@ window.MOCK = (function () {
     var bar = document.createElement('div');
     bar.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:200;background:#fff;border-radius:10px;padding:6px 8px;box-shadow:0 6px 18px rgba(0,0,0,.35);font:12px "Malgun Gothic",sans-serif';
     var after = localStorage.getItem(TKEY) === 'after';
-    bar.innerHTML = '<b>🔧 PC 미리보기</b> 학생 1001~1008 · 선생님 0000 ' +
+    bar.innerHTML = '<b>🔧 PC 미리보기</b> 반 암호 눈사람 · 1~6번 비밀번호 100번호(1001…) · 선생님 0000 ' +
       '<button data-t="now" style="font-size:11px">' + (after ? '' : '✔') + '지금</button><button data-t="after" style="font-size:11px">' + (after ? '✔' : '') + '25일</button><button data-t="reset" style="font-size:11px">처음으로</button>';
     bar.addEventListener('click', function (e) {
       var b = e.target.closest('[data-t]'); if (!b) return;
