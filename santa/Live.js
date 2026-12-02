@@ -1,5 +1,5 @@
 /**
- * 산타 되어주기 — 실시간 광장 (위치·눈싸움·눈사람)
+ * 쉿, 비밀의 산타 — 실시간 광장 (위치·눈싸움·눈사람)
  * 시트를 건드리지 않고 빠른 저장소(캐시)만 쓴다. 2~3초마다 학생 화면이 sync 를 부른다.
  * store = { get(k), getAll([k]) → {k:v}, put(k, v, 초), propGet(k), propSet(k, v), lock(fn) }
  *   Apps Script: CacheService + PropertiesService + LockService (Code.js)

@@ -4,7 +4,7 @@
 window.MOCK = (function () {
   var KEY = 'santa-mock-db', TKEY = 'santa-mock-time', LKEY = 'santa-mock-live:';
   function seed() {
-    var db = { settings: { adminPw: '0000', openAt: '2026-12-25T00:00:00+09:00' }, classes: [{ id: '1-3', fight: true, pw: '눈사람' }], students: [], letters: [], _dirty: {} };
+    var db = { settings: { adminPw: '0000', openAt: '2026-12-25T00:00:00+09:00', liveKey: 'mocklivekey000000000' }, classes: [{ id: '1-3', fight: true, pw: '눈사람' }], students: [], letters: [], _dirty: {} };
     var nicks = ['반짝이는 루돌프', '포근한 눈사람', '졸린 진저쿠키', '수줍은 순록', '따끈한 코코아', '신난 펭귄'];
     for (var i = 1; i <= 8; i++) db.students.push({ classId: '1-3', no: i, code: String(1000 + i), nick: nicks[i - 1] || '', kind: i <= 6 ? SANTA.KINDS[i % 8] : '', santaFor: (i % 8) + 1, pin: i <= 6 ? String(1000 + i) : '' });
     return db;

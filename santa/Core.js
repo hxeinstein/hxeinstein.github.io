@@ -1,5 +1,5 @@
 /**
- * 산타 되어주기 — 공통 로직 (광장 버전)
+ * 쉿, 비밀의 산타 — 공통 로직 (광장 버전)
  * Apps Script 서버(Code.js)와 PC 미리보기(web/mock.js)가 같이 쓴다.
  * db = {
  *   settings: { adminPw, openAt, boardUrl },   boardUrl: 칠판에 크게 보여 줄 주소(짧은 주소 등, 선생님이 자유롭게)
@@ -101,6 +101,16 @@ var SANTA = (function () {
     }
     return '반' + Date.now() % 100000;
   }
+  // 실시간(파이어베이스) 방 이름에 쓰는 이 시트만의 긴 열쇠
+  function ensureLiveKey(db) {
+    if (db.settings.liveKey) return;
+    var k = ''; while (k.length < 20) k += Math.random().toString(36).slice(2);
+    db.settings.liveKey = k.slice(0, 20); dirty(db, 'settings');
+  }
+  function liveOf(db, classId) {
+    if (!db.settings.liveKey) return null;
+    return { room: db.settings.liveKey + '_' + String(classId).replace(/[.#$\[\]\/]/g, '_'), cfg: db.settings.liveCfg || '' };
+  }
   function ensureClassPw(db) { db.classes.forEach(function (c) { if (!c.pw) { c.pw = newClassPw(db); dirty(db, 'classes'); } }); }
   function num(v, lo, hi) { v = Number(v); return isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : null; }
 
@@ -164,7 +174,7 @@ var SANTA = (function () {
     var target = me && me.santaFor ? findStudent(db, classId, me.santaFor) : null;
     var withSanta = students.filter(function (s) { return s.santaFor; });
     return {
-      classId: classId, open: open, openAt: db.settings.openAt, now: now.toISOString(), fight: cls.fight !== false, teacher: !me,
+      classId: classId, open: open, openAt: db.settings.openAt, now: now.toISOString(), fight: cls.fight !== false, teacher: !me, live: liveOf(db, classId),
       me: me ? { no: me.no, nick: me.nick, kind: me.kind, santaDone: wroteSanta(db, me) } : { no: TEACHER.no, nick: TEACHER.nick, kind: TEACHER.kind, santaDone: true },
       santaFor: target ? { no: target.no, nick: target.nick || '', kind: target.kind || '' } : null,
       santaTotal: withSanta.length,
@@ -246,7 +256,9 @@ var SANTA = (function () {
   function adminData(db, a, now) {
     requireAdmin(db, a.pw);
     ensureClassPw(db); // 예전에 만든 반에도 반 암호를 붙인다
-    return { openAt: db.settings.openAt, boardUrl: db.settings.boardUrl || '', open: isOpen(db, now), now: now.toISOString(), classes: db.classes.map(function (c) {
+    ensureLiveKey(db);
+    var lc = null; try { lc = db.settings.liveCfg ? JSON.parse(db.settings.liveCfg) : null; } catch (e) {}
+    return { openAt: db.settings.openAt, boardUrl: db.settings.boardUrl || '', liveProject: lc ? lc.projectId : '', open: isOpen(db, now), now: now.toISOString(), classes: db.classes.map(function (c) {
       var students = classStudents(db, c.id), letters = classLetters(db, c.id);
       return { id: c.id, fight: c.fight !== false, skip: c.skip || [], pw: c.pw || '',
         students: students.map(function (s) {
@@ -353,6 +365,34 @@ var SANTA = (function () {
     return { ok: true, pw: p };
   }
 
+  // 처음 설치: 선생님 비밀번호가 아직 없으면 선생님 화면에서 직접 정한다 (setup 실행 없음)
+  function teacherStatus(db) { return { needPw: !db.settings.adminPw }; }
+  function initAdmin(db, a) {
+    if (db.settings.adminPw) fail('이미 선생님 비밀번호가 있어요. 잊었으면 시트 [설정] 탭에서 볼 수 있어요.');
+    var pw = String(a.newPw || '').trim();
+    if (!/^\S{4,20}$/.test(pw)) fail('비밀번호는 띄어쓰기 없이 4~20글자로 정해 주세요.');
+    db.settings.adminPw = pw;
+    if (!db.settings.openAt) db.settings.openAt = '2026-12-25T00:00:00+09:00';
+    ensureLiveKey(db);
+    dirty(db, 'settings'); dirty(db, 'classes'); dirty(db, 'students'); // 시트 탭들을 만든다
+    return { ok: true };
+  }
+
+  // 선생님 자기 파이어베이스 (선택). 비우면 공용을 쓴다.
+  function setLiveCfg(db, a) {
+    requireAdmin(db, a.pw);
+    var v = String(a.cfg || '').trim(), out = '';
+    if (v) {
+      var o; try { o = JSON.parse(v); } catch (e) { fail('설정을 읽지 못했어요. firebaseConfig 부분을 통째로 붙여 넣어 주세요.'); }
+      if (!/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)\/?$/.test(String(o.databaseURL || ''))) fail('databaseURL 이 없어요. Realtime Database 를 먼저 만들어 주세요.');
+      if (!o.apiKey || !o.projectId) fail('apiKey·projectId 가 없어요. firebaseConfig 를 통째로 붙여 넣어 주세요.');
+      var c = {}; ['apiKey', 'authDomain', 'databaseURL', 'projectId', 'appId'].forEach(function (k) { if (o[k]) c[k] = String(o[k]).slice(0, 200); });
+      out = JSON.stringify(c);
+    }
+    db.settings.liveCfg = out; dirty(db, 'settings');
+    return { ok: true };
+  }
+
   function setBoardUrl(db, a) {
     requireAdmin(db, a.pw);
     var v = String(a.boardUrl || '').trim().slice(0, 120);
@@ -376,12 +416,12 @@ var SANTA = (function () {
   }
 
   var ACTIONS = {
-    setBoardUrl: setBoardUrl, classEnter: classEnter, pinLogin: pinLogin, adminPlaza: adminPlaza, resetPin: resetPin, setClassPw: setClassPw,
+    teacherStatus: teacherStatus, initAdmin: initAdmin, setLiveCfg: setLiveCfg, setBoardUrl: setBoardUrl, classEnter: classEnter, pinLogin: pinLogin, adminPlaza: adminPlaza, resetPin: resetPin, setClassPw: setClassPw,
     login: login, claimNickname: claimNickname, plaza: plaza, saveLetter: saveLetter, hangLetter: hangLetter, inbox: inbox,
     adminData: adminData, addClass: addClass, assignSanta: assignSanta, swapSanta: swapSanta,
     setLetterStatus: setLetterStatus, resetNickname: resetNickname, setOpenAt: setOpenAt, setFight: setFight
   };
-  var WRITES = { setBoardUrl: 1, pinLogin: 1, resetPin: 1, setClassPw: 1, adminData: 1, claimNickname: 1, saveLetter: 1, hangLetter: 1, addClass: 1, assignSanta: 1, swapSanta: 1,
+  var WRITES = { setLiveCfg: 1, initAdmin: 1, setBoardUrl: 1, pinLogin: 1, resetPin: 1, setClassPw: 1, adminData: 1, claimNickname: 1, saveLetter: 1, hangLetter: 1, addClass: 1, assignSanta: 1, swapSanta: 1,
     setLetterStatus: 1, resetNickname: 1, setOpenAt: 1, setFight: 1 };
 
   return {

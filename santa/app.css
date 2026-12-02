@@ -275,6 +275,13 @@
   .scr .board .b2 { font-family: 'Jua', sans-serif; font-size: 12vw; color: #ffe066; letter-spacing: .5vw; line-height: 1.1; }
   .scr .board .b3 { font-size: 2.6vw; word-break: break-all; margin-top: 3vh; color: #c7d2fe; max-width: 92vw; }
   .scr .board .b5 { font-family: 'Jua', sans-serif; font-size: 6vw; margin-top: 3vh; color: #fff; word-break: break-all; }
+  .scr .adv { margin-top: 14px; }
+  .scr .adv summary { cursor: pointer; font-weight: bold; color: var(--green-d); }
+  .scr .board .bwrap { display: flex; align-items: center; justify-content: center; gap: 5vw; }
+  .scr .board .bqr { background: #fff; color: #0f1f3d; padding: 1.4vw; border-radius: 1.6vw; font-family: 'Jua', sans-serif; font-size: 2vw; }
+  .scr .board .bqr svg { display: block; width: min(46vh, 30vw); height: auto; margin-bottom: .6vw; }
+  .scr .board .bwrap .b2 { font-size: 10vw; }
+  .scr .board .bwrap .b5 { font-size: 4.4vw; }
   .scr .board .b4 { font-size: 2.2vw; margin-top: 3vh; color: #fde68a; }
   .scr #print-area { display: none; }
 
