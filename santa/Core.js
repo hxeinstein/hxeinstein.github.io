@@ -2,7 +2,7 @@
  * 산타 되어주기 — 공통 로직 (광장 버전)
  * Apps Script 서버(Code.js)와 PC 미리보기(web/mock.js)가 같이 쓴다.
  * db = {
- *   settings: { adminPw, openAt },
+ *   settings: { adminPw, openAt, boardUrl },   boardUrl: 칠판에 크게 보여 줄 주소(짧은 주소 등, 선생님이 자유롭게)
  *   classes:  [ { id, fight, skip, pw } ], fight: 눈싸움 켬(true)/끔(false), skip: 결번(전출·제적) 번호들 [3, 15], pw: 반 암호(칠판에 적는 것)
  *   students: [ { classId, no, code, nick, kind, santaFor, pin } ],  code: 기기에 저장되는 접속키(학생은 모름), pin: 학생이 처음 정하는 비밀번호 4자리
  *   letters:  [ { id, key, classId, from, to, text, orn, x, y, status, memo, updatedAt } ],
@@ -246,7 +246,7 @@ var SANTA = (function () {
   function adminData(db, a, now) {
     requireAdmin(db, a.pw);
     ensureClassPw(db); // 예전에 만든 반에도 반 암호를 붙인다
-    return { openAt: db.settings.openAt, open: isOpen(db, now), now: now.toISOString(), classes: db.classes.map(function (c) {
+    return { openAt: db.settings.openAt, boardUrl: db.settings.boardUrl || '', open: isOpen(db, now), now: now.toISOString(), classes: db.classes.map(function (c) {
       var students = classStudents(db, c.id), letters = classLetters(db, c.id);
       return { id: c.id, fight: c.fight !== false, skip: c.skip || [], pw: c.pw || '',
         students: students.map(function (s) {
@@ -353,6 +353,13 @@ var SANTA = (function () {
     return { ok: true, pw: p };
   }
 
+  function setBoardUrl(db, a) {
+    requireAdmin(db, a.pw);
+    var v = String(a.boardUrl || '').trim().slice(0, 120);
+    db.settings.boardUrl = v; dirty(db, 'settings');
+    return { ok: true, boardUrl: v };
+  }
+
   function setOpenAt(db, a) {
     requireAdmin(db, a.pw);
     var v = String(a.openAt || '');
@@ -369,12 +376,12 @@ var SANTA = (function () {
   }
 
   var ACTIONS = {
-    classEnter: classEnter, pinLogin: pinLogin, adminPlaza: adminPlaza, resetPin: resetPin, setClassPw: setClassPw,
+    setBoardUrl: setBoardUrl, classEnter: classEnter, pinLogin: pinLogin, adminPlaza: adminPlaza, resetPin: resetPin, setClassPw: setClassPw,
     login: login, claimNickname: claimNickname, plaza: plaza, saveLetter: saveLetter, hangLetter: hangLetter, inbox: inbox,
     adminData: adminData, addClass: addClass, assignSanta: assignSanta, swapSanta: swapSanta,
     setLetterStatus: setLetterStatus, resetNickname: resetNickname, setOpenAt: setOpenAt, setFight: setFight
   };
-  var WRITES = { pinLogin: 1, resetPin: 1, setClassPw: 1, adminData: 1, claimNickname: 1, saveLetter: 1, hangLetter: 1, addClass: 1, assignSanta: 1, swapSanta: 1,
+  var WRITES = { setBoardUrl: 1, pinLogin: 1, resetPin: 1, setClassPw: 1, adminData: 1, claimNickname: 1, saveLetter: 1, hangLetter: 1, addClass: 1, assignSanta: 1, swapSanta: 1,
     setLetterStatus: 1, resetNickname: 1, setOpenAt: 1, setFight: 1 };
 
   return {

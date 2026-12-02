@@ -1142,7 +1142,7 @@ var S = { code: '', pw: '', words: null, taken: [], nick: '', kind: '', hasNick:
 var P = null;                    // 광장 데이터 (서버 plaza)
 var GAME_ON = false, LOOP_ON = false, needPlaza = false, plazaVer = '', plazaBusy = false, lastPlaza = 0;
 var pendingEv = [], pendingStacks = [], pendingDeco = null, seenEv = {};
-var SYNC_MS = 2500, syncFails = 0, holdNoticeShown = false;
+var SYNC_MS = 1500, lastRtt = 800, syncFails = 0, holdNoticeShown = false;
 
 function show(id) {
   GAME_ON = false;
@@ -1310,7 +1310,7 @@ function applyPlaza(p, first) {
   if (OPEN) { me.holding = null; if (!me.teacher) loadInbox(!wasOpen && !first); }
   var was = starOn; starOn = santaTotal() > 0 && santaCount() >= santaTotal();
   if (starOn && !was && !first) { starT = 0; toast('⭐ 모두 산타 편지를 썼어요! 우리 반 별이 켜졌어요'); }
-  $('meTag').innerHTML = me.teacher ? '🎅 ' + esc(p.classId) + '반<span class="long"> · 산타 선생님</span>' : esc(p.classId) + '반 ' + me.no + '번<span class="long"> · ' + esc(me.nick) + '</span>';
+  $('meTag').innerHTML = me.teacher ? '🎅 ' + esc(p.classId) + '반<span class="long"> · 산타 선생님</span> · ⚙️ 설정' : esc(p.classId) + '반 ' + me.no + '번<span class="long"> · ' + esc(me.nick) + '</span>';
   $('camBtn').title = me.teacher ? '단체 사진 찍기' : '사진 찍기';
   $('dday').textContent = ddayText();
   if (!holdNoticeShown && p.myLetters.some(function (l) { return l.status === '보류'; })) {
@@ -1362,7 +1362,7 @@ function syncTick() {
   if (pendingStacks.length) { args.st = pendingStacks; pendingStacks = []; }
   if (pendingDeco) { args.deco = pendingDeco; pendingDeco = null; }
   var t0 = Date.now();
-  liveSync(args).then(applySync).catch(function (e) {
+  liveSync(args).then(function (r) { lastRtt = lastRtt * 0.7 + (Date.now() - t0) * 0.3; applySync(r); }).catch(function (e) {
     if (/다시 들어와/.test(errMsg(e))) needPlaza = true;
     if (++syncFails === 3) toast('연결이 불안정해요. 잠시 뒤 다시 이어져요');
   }).then(function () { setTimeout(syncTick, Math.max(400, SYNC_MS - (Date.now() - t0))); });
@@ -1372,7 +1372,7 @@ function applySync(r) {
   var now = Date.now(), seen = {};
   Object.keys(r.pos).forEach(function (no) {
     var f = friendByNo(no); if (!f) { needPlaza = true; return; }
-    applyRemote(f, r.pos[no].s); f.lastSeen = now; seen[no] = 1;
+    applyRemote(f, r.pos[no].s, r.pos[no].age); f.lastSeen = now; seen[no] = 1;
   });
   friends.forEach(function (f) { if (!seen[f.no] && f.online && now - (f.lastSeen || 0) > 12000) f.online = false; });
   Object.keys(r.ev).forEach(function (no) {
@@ -1390,21 +1390,23 @@ function applySync(r) {
   plazaVer = r.v;
   if (needPlaza) reloadPlaza();
 }
-function applyRemote(f, s) {
+function applyRemote(f, s, age) {
   if (!f.online) { f.x = s.x; f.y = s.y || GROUND; f.online = true; }
-  f.tx = s.x; f.ty = s.y || GROUND; f.depth = s.d || 0; f.netFace = s.f || 1;
+  // 늦게 도착한 만큼 앞을 내다본다: 걷던 친구는 그동안 걸어갔을 자리로 (최대 1.2초)
+  var lead = s.m && !s.l && !s.st && !s.r ? (s.f || 1) * WALK * Math.min(1.2, ((age || 0) + lastRtt / 2) / 1000) : 0;
+  f.tx = Math.max(80, Math.min(WORLD_W - 80, s.x + lead)); f.ty = s.y || GROUND; f.depth = s.d || 0; f.netFace = s.f || 1;
   if (s.l) { if (!f.ladder) { f.ladder = { x: f.x, top: s.l, bottom: GROUND }; } f.ladder.top = s.l; }
   else if (f.ladder) { f.ladder = null; f.y = GROUND; }
   f.holding = s.h || null; f.snowball = !!s.sb; f.rollT = s.r ? (f.rollT || ROLL_T) : 0;
   f.stunT = s.st || 0; f.immuneT = s.im ? (f.immuneT || 1) : 0; f.hits = s.hits || 0; f.netMoving = !!s.m;
   if (s.p && !f.pose) { f.pose = s.p; f.poseT = 0.5; }
 }
-function remoteUpdate(f, dt) { // 받은 자리까지 걸어가듯 부드럽게 따라간다
+function remoteUpdate(f, dt) { // 많이 뒤처지면(250 넘게) 빨리 따라잡는다 // 받은 자리까지 걸어가듯 부드럽게 따라간다
   if (!f.online || f.tx == null) return;
   var dx = f.tx - f.x;
   f.moving = false;
   if (Math.abs(dx) > 800) f.x = f.tx;
-  else if (Math.abs(dx) > 4) { f.x += Math.sign(dx) * Math.min(Math.abs(dx), WALK * 1.15 * dt); if (!f.ladder) f.face = Math.sign(dx); f.moving = true; }
+  else if (Math.abs(dx) > 4) { f.x += Math.sign(dx) * Math.min(Math.abs(dx), WALK * (Math.abs(dx) > 250 ? 2.4 : 1.15) * dt); if (!f.ladder) f.face = Math.sign(dx); f.moving = true; }
   else f.face = f.netFace || f.face;
   if (f.ladder) {
     f.ladder.x = f.x;
@@ -1439,7 +1441,8 @@ function applySnowmen(list) {
 
 /* --- 캐릭터 바꾸기·나가기 --- */
 $('meTag').onclick = function () {
-  if (DEMO || me.teacher) return;
+  if (me.teacher) { if (confirm('선생님 화면(설정)으로 돌아갈까요?')) $('logoutBtn').onclick(); return; } // 산타 → 선생님 화면
+  if (DEMO) return;
   renderKinds('kindPick2', me.kind, function (k) {
     api('claimNickname', { code: S.code, kind: k }).then(function () { me.kind = k; needPlaza = true; $('m-kind').classList.add('hidden'); toast('캐릭터를 바꿨어요!'); })
       .catch(function (e) { toast(errMsg(e)); });
@@ -1476,6 +1479,7 @@ function renderTeacher() {
   var d = S.admin;
   $('tUrl').textContent = studentUrl();
   $('openAtInput').value = toLocalInput(d.openAt);
+  if (document.activeElement !== $('boardUrlInput')) $('boardUrlInput').value = d.boardUrl || '';
   $('openState').textContent = d.open ? '🎁 지금 편지가 열려 있어요. 학생들은 더 이상 쓸 수 없어요.' : '✏️ 지금은 편지를 쓰는 기간이에요. (' + fmtKST(d.openAt) + '에 열림)';
   if (!S.cls || !d.classes.some(function (c) { return c.id === S.cls; })) S.cls = d.classes[0] ? d.classes[0].id : '';
   $('classTabs').innerHTML = d.classes.map(function (c) { return '<button data-cls="' + esc(c.id) + '" class="' + (c.id === S.cls ? 'sel' : '') + '">' + esc(c.id) + '반</button>'; }).join('');
@@ -1589,6 +1593,7 @@ $('addClassBtn').onclick = function () {
     toast(r.added ? id + '반에 ' + r.added + '명을 만들었어요.' : '추가할 번호가 없었어요.'); renderTeacher();
   });
 };
+$('saveBoardUrl').onclick = function () { adminDo('setBoardUrl', { boardUrl: $('boardUrlInput').value }, '칠판에 보일 주소를 저장했어요.'); };
 $('saveOpenAt').onclick = function () { var v = $('openAtInput').value; if (v) adminDo('setOpenAt', { openAt: v + ':00+09:00' }, '편지 여는 때를 저장했어요.'); };
 $('copyUrl').onclick = function () {
   var u = studentUrl();
@@ -1598,7 +1603,8 @@ $('copyUrl').onclick = function () {
 function showBoard(c) {
   var d = document.createElement('div'); d.className = 'board';
   d.innerHTML = '<div class="b1">🎅 산타 되어주기 · ' + esc(c.id) + '반</div><div class="b1" style="font-size:3.4vw;color:#c7d2fe">반 암호</div>' +
-    '<div class="b2">' + esc(c.pw) + '</div><div class="b3">' + esc(studentUrl()) + '</div>' +
+    '<div class="b2">' + esc(c.pw) + '</div>' +
+    ((S.admin && S.admin.boardUrl) ? '<div class="b5">' + esc(S.admin.boardUrl) + '</div>' : '<div class="b3">' + esc(studentUrl()) + '</div>') +
     '<div class="b4">반 암호 → 내 번호 → 나만 아는 숫자 4자리 (처음에 정해요)</div><div class="b3" style="font-size:1.6vw">화면을 누르면 닫혀요</div>';
   d.onclick = function () { d.remove(); };
   $('screens').appendChild(d);
