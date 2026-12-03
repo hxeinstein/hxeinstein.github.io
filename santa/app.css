@@ -42,6 +42,7 @@
   .help { top: 176px !important; }
   #soundBtn { top: calc(116px + env(safe-area-inset-top, 0px)); }
   .orns { gap: 6px; }
+  .rt-tag { padding-left: 8px !important; padding-right: 8px !important; }
   .orns button { flex: 1 1 0; min-width: 0; max-width: 58px; width: auto !important; height: auto !important; aspect-ratio: 1; }
   .acts button.snow { background: #eaf3ff; box-shadow: 0 5px 0 #8fb3e0, inset 0 0 0 4px #b9d4f5; }
   .acts button.snow.dim { filter: grayscale(.7); opacity: .6; }
@@ -104,6 +105,12 @@
     .help { display: none; }
   }
   .help { position: fixed; right: 14px; top: 54px; background: rgba(15,31,61,.7); color: #e0e7ff; font-family: 'Malgun Gothic', sans-serif; font-size: 13px; padding: 8px 12px; border-radius: 10px; line-height: 1.6; }
+  .help { display: flex; align-items: flex-start; gap: 8px; pointer-events: auto; }
+  .help-tg { border: 0; background: none; color: #e0e7ff; font: inherit; font-size: 15px; cursor: pointer; padding: 0; white-space: nowrap; }
+  .help-tg b { display: inline-block; transition: transform .2s; }
+  .help.fold { padding: 6px 10px; }
+  .help.fold .help-txt { display: none; }
+  .help.fold .help-tg b { transform: rotate(180deg); }
 
 /* ===== 입장·선생님 화면 ===== */
   :root {
@@ -341,3 +348,8 @@
 #photoCount { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 60; pointer-events: none;
   font-family: 'Jua', sans-serif; font-size: 34vmin; color: #fff; text-shadow: 0 0 40px rgba(255, 224, 102, .9), 0 6px 0 rgba(15, 31, 61, .5); }
 #photoCount.hidden { display: none; }
+
+/* 한글 줄바꿈: 낱말 중간에서 끊지 않고(어쩌구저쩌구해/요 ✕), 제목·안내는 줄 길이를 고르게 */
+#game, #game *, .scr, .scr *, .modal, .modal *, .toast { word-break: keep-all; overflow-wrap: break-word; }
+h1, h2, h3, .title, .sheet p, .toast, .help-txt, .intro p { text-wrap: balance; }
+p, li { text-wrap: pretty; }

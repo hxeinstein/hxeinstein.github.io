@@ -36,6 +36,9 @@
   summary { cursor: pointer; font-weight: bold; }
   footer { text-align: center; color: var(--muted); font-size: 14px; padding: 20px; }
   body { word-break: keep-all; overflow-wrap: break-word; }
+  h1, h2, h3, .tip, figcaption { text-wrap: balance; }
+  p, li { text-wrap: pretty; }
+  .muted { color: #6b7280; }
   .flow { background: #fff; border-radius: 18px; padding: 6px 18px 10px; margin: 16px 0; box-shadow: 0 4px 14px rgba(19,37,74,.08); }
   .flow.kid { background: #f3faf6; }
   .flow-head { font-family: 'Jua', sans-serif; font-size: 20px; color: var(--navy); padding: 12px 0 8px; border-bottom: 2px dashed #e7dfcf; }
@@ -153,6 +156,45 @@
     <div class="tip"><span class="ic">🎁</span><div><b class="t">12월 25일 0시 공개</b><p>받는 친구에게만 편지가 열려요.</p><small>여는 때는 선생님 화면에서 바꿀 수 있어요.</small></div></div>
   </div>
 
+  <h2 id="firebase">⚡ 더 부드럽게 (선택, 10분)</h2>
+  <div class="note">💡 안 해도 다 돼요. 기본 방식은 친구 움직임이 <b>1~2초씩 늦게</b> 보여요.<br>무료 <b>Firebase</b>(구글의 실시간 저장소)를 하나 만들어 연결하면, 친구가 <b>거의 바로</b> 움직여요.<br>카드 등록 없이 무료(Spark 요금제)로 충분해요. 업그레이드하라는 화면이 나와도 누르지 마세요.</div>
+
+  <div class="step">
+    <h3><span class="num">1</span>프로젝트 만들기</h3>
+    <p><a href="https://console.firebase.google.com/" target="_blank" rel="noopener">console.firebase.google.com</a>에 들어가,<br><span class="key">프로젝트 만들기</span>를 눌러요.</p>
+    <p>이름은 아무거나(예: <b>santa-우리반</b>) 넣고,<br>Google 애널리틱스는 <b>끄고</b> 만들어요.</p>
+  </div>
+
+  <div class="step">
+    <h3><span class="num">2</span>Realtime Database 만들기</h3>
+    <p>왼쪽 메뉴 <span class="key">빌드</span> → <span class="key">Realtime Database</span> → <span class="key">데이터베이스 만들기</span>를 눌러요.</p>
+    <p>위치는 <b>싱가포르(asia-southeast1)</b>,<br>보안 규칙은 <b>잠금 모드</b>로 시작해요.</p>
+  </div>
+
+  <div class="step">
+    <h3><span class="num">3</span>규칙 붙여 넣기</h3>
+    <p>Realtime Database 화면의 <span class="key">규칙</span> 탭에서,<br>있던 글을 모두 지우고 아래를 붙여 넣은 뒤 <span class="key">게시</span>를 눌러요.</p>
+    <pre id="fbRules" style="background:#f3f4f6;padding:10px;border-radius:8px;overflow:auto;font-size:13px;word-break:normal">{ "rules": { ".read": false, ".write": false,
+  "r": { "$room": { ".read": "$room.length >= 16",
+    "$k": { ".write": "$room.length >= 16",
+      ".validate": "!newData.exists() || (newData.isString() &amp;&amp; newData.val().length &lt;= 800)" } } } } }</pre>
+    <button class="btn" type="button" onclick="navigator.clipboard.writeText(document.getElementById('fbRules').innerText).then(()=>{this.textContent='✅ 복사했어요'})">📋 규칙 복사</button>
+    <p class="muted" style="font-size:14px">이 규칙은 우리 반 방 이름(시트마다 다른 긴 열쇠)을 아는 화면만<br>위치를 주고받게 해요. 편지·닉네임은 Firebase에 가지 않아요.</p>
+  </div>
+
+  <div class="step">
+    <h3><span class="num">4</span>웹 앱 등록하고 설정 복사</h3>
+    <p>왼쪽 위 ⚙️ <span class="key">프로젝트 설정</span> → 아래쪽 <span class="key">내 앱</span>에서<br>웹 모양 <span class="key">&lt;/&gt;</span>을 눌러 앱 이름(아무거나)을 넣고 등록해요.</p>
+    <p>나오는 <code>const firebaseConfig = { … };</code> 부분을<br>통째로 복사해요.</p>
+  </div>
+
+  <div class="step">
+    <h3><span class="num">5</span>선생님 화면에 붙여 넣기</h3>
+    <p>내 웹 앱 주소 끝에 <code>?page=teacher</code>를 붙여 선생님 화면에 들어가요.</p>
+    <p>아래쪽 <span class="key">⚡ 더 부드럽게: 내 파이어베이스 연결</span>을 펼쳐,<br>복사한 설정을 붙여 넣고 <span class="key">저장</span>을 눌러요.</p>
+    <p>학생들이 광장에 다시 들어오면, 화면 위에 <b>⚡</b> 표시가 떠요.<br>⚡가 보이면 성공이에요!</p>
+  </div>
+
   <h2>잘 안 될 때</h2>
   <details><summary>주소를 열면 "현재 파일을 열 수 없습니다"가 떠요</summary>
     <p>크롬에 구글 계정이 여러 개(학교·개인) 로그인돼 있으면 생기는 일이에요. <b>시크릿 창(Ctrl+Shift+N)</b>이나 휴대폰으로 열면 돼요. 학생들은 로그인 없이 들어오니 상관없어요.</p>
@@ -161,19 +203,9 @@
   <details><summary>'모든 사용자'가 안 보여요</summary>
     <p>학교(교육청) 계정은 이 설정이 막혀 있을 수 있어요. <b>개인 Gmail 계정</b>으로 1번부터 다시 하면 돼요.</p>
   </details>
-  <details><summary>친구 캐릭터가 조금 늦게 따라와요</summary>
-    <p>보통은 거의 바로 움직여요. 전국에서 동시에 쓰는 사람이 많거나 학교망이 막고 있으면 저절로 조금 느린 방식(1~2초)으로 바뀌어요. 편지·눈싸움은 그대로 다 돼요.</p>
-    <p><b>늘 부드럽게 쓰고 싶다면 (고급, 선택)</b>: 무료 Firebase 프로젝트를 만들어 선생님 화면의 <b>⚡ 늘 부드럽게</b> 칸에 설정을 붙여 넣어요.</p>
-    <ol>
-      <li>console.firebase.google.com → 프로젝트 만들기 (애널리틱스 끄기, 무료 Spark 그대로)</li>
-      <li>빌드 → Realtime Database → 데이터베이스 만들기 → 위치 싱가포르 → 잠금 모드</li>
-      <li>규칙 탭에 아래를 붙여 넣고 게시</li>
-    </ol>
-    <pre style="background:#f3f4f6;padding:10px;border-radius:8px;overflow:auto;font-size:13px">{ "rules": { ".read": false, ".write": false,
-  "r": { "$room": { ".read": "$room.length >= 16",
-    "$k": { ".write": "$room.length >= 16",
-      ".validate": "!newData.exists() || (newData.isString() &amp;&amp; newData.val().length &lt;= 800)" } } } } }</pre>
-    <ol start="4"><li>프로젝트 설정 → 내 앱 → 웹(&lt;/&gt;) 등록 → 나온 <code>firebaseConfig = { … }</code>를 통째로 복사해 붙여 넣고 저장</li></ol>
+  <details><summary>친구 캐릭터가 1~2초 늦게 따라와요</summary>
+    <p>기본 방식은 구글 시트로 주고받아서, 친구 움직임이 조금 늦게 보여요.<br>편지·눈싸움·눈사람은 그대로 다 돼요.</p>
+    <p>더 부드럽게 쓰고 싶으면 위의 <a href="#firebase">⚡ 더 부드럽게</a>를 따라 해 보세요.</p>
   </details>
   <details><summary>코드를 고치거나 다시 배포해야 하나요?</summary>
     <p>아니요. 화면(광장·그림)은 늘 최신으로 불러와서, 좋아지면 선생님 반에도 저절로 반영돼요.</p>

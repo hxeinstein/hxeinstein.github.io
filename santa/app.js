@@ -2689,7 +2689,7 @@ function drawLadder(g, l) {
 }
 function frameOf(c) {
   var k = c.kind;
-  if (c.stunT) return IMG[k + 's'] || IMG[k + '1'];
+  if (c.stunT || c.ouchT > 0) return IMG[k + 's'] || IMG[k + '1'];
   if (c.rollT) return IMG[k + (2 + Math.floor(c.t * 4) % 2)];
   if (c.ladder) {
     if (c.pose === 'hang' && IMG[k + 'c3']) return IMG[k + 'c3'];
@@ -2698,7 +2698,7 @@ function frameOf(c) {
   if (c.moving) return IMG[k + (2 + Math.floor(c.t * 6.5) % 2)];
   // 4번 그림은 '오너먼트를 든 모습'이라 오너먼트를 들거나 달 때만 쓴다. 눈 던지기·쌓기는 한 발 내딛는 그림(2번).
   if (c.pose === 'throw' || c.pose === 'stack') return IMG[k + '2'];
-  if (c.holding || c.pose === 'hang') return IMG[k + '4'];
+  if (c.pose === 'hang') return IMG[k + '4']; // 4번 그림에는 빨간 구슬이 그려져 있어서, 들고 서 있을 때는 1번 그림 + 고른 오너먼트
   return IMG[k + '1'];
 }
 function drawChar(g, c) {
@@ -2714,11 +2714,11 @@ function drawChar(g, c) {
   if (c.immuneT) g.globalAlpha = 0.6 + Math.sin(time * 10) * 0.3; // 쉬는 중: 깜빡깜빡
   if (c.face < 0 && !c.ladder) g.scale(-1, 1);
   g.drawImage(im, -w / 2, -h + h * 0.025, w, h); // 그림 아래 투명 여백만큼 내려서 발이 바닥에 닿게
-  if (c.stunT && !IMG[c.kind + 's']) drawDizzyFace(g, c, h); // 기절 그림이 없을 때만 코드로 ✕✕
+  if ((c.stunT || c.ouchT > 0) && !IMG[c.kind + 's']) drawDizzyFace(g, c, h); // 기절 그림이 없을 때만 코드로 ✕✕
   g.restore();
   drawSnowExtras(g, c, h, w, footY, bob);
   // 들고 있는 오너먼트 (사다리 위·걸을 때)
-  if (c.holding && (c.moving || c.ladder)) {
+  if (c.holding && c.pose !== 'hang') {
     drawOrn(g, c.holding, c.x + (c.ladder ? 0 : c.face * w * 0.34), footY - h * (c.ladder ? 1.1 : 0.57) - bob, 2.0 * sc, c.t * 3);
   }
   // 닉네임
@@ -2981,9 +2981,11 @@ function throwAt(c, t) {
   balls.push({ from: c, to: t, x0: c.x + c.face * 50, y0: c.y - c.depth - CHAR_H * 0.6, t: 0, dur: 0.35 + Math.abs(t.x - c.x) / 2600 });
   return 'ok';
 }
+var OUCH_T = 0.7; // 1~9번째 맞았을 때 ✕✕ 얼굴이 보이는 시간(초)
 function hitsMax(c) { return c.kind === 'santa' ? 20 : HITS_MAX; } // 산타 선생님은 20번 맞아야 어질어질
 function hitChar(t, from) {
   for (var i = 0; i < 14; i++) bits.push({ x: t.x, y: t.y - t.depth - CHAR_H * 0.55, vx: (Math.random() - .5) * 420, vy: -Math.random() * 380, life: 0.6 });
+  if (canBeHit(t)) t.ouchT = OUCH_T; // 맞으면 잠깐 ✕✕ 얼굴 (별·멈춤은 10번째에만)
   if (!DEMO && !t.isMe) return; // 진짜 반: 맞은 횟수는 맞은 친구 화면이 센다
   if (!canBeHit(t)) return;
   t.hits = (t.hits || 0) + (from && from.kind === 'santa' ? 5 : 1); t.hitAgo = 0; t.hitFlash = 0.25; // 산타 선생님 눈덩이는 5배
@@ -3178,6 +3180,7 @@ function updateSnow(dt) {
   chars.forEach(function (c) {
     if (c.throwCd > 0) c.throwCd -= dt;
     if (c.hitFlash > 0) c.hitFlash -= dt;
+    if (c.ouchT > 0) c.ouchT -= dt;
     if (c.rollT) { c.rollT -= dt; c.moving = false; if (c.rollT <= 0) { c.rollT = 0; c.snowball = true; if (c.isMe && !c.ballHint) { c.ballHint = true; toast('친구를 누르면 던지고, ⛄를 누르면 쌓아요'); } } }
     if (c.stunT) { c.stunT -= dt; c.moving = false; if (c.stunT <= 0) { c.stunT = 0; c.immuneT = IMMUNE_T; if (c.isMe) toast('정신 차렸다! 10초 동안은 안 맞아요 🛡️'); } }
     else if (c.immuneT) { c.immuneT -= dt; if (c.immuneT <= 0) c.immuneT = 0; }
@@ -3438,13 +3441,13 @@ function fadeBg() {
 
 /* =====================================================================
  * 실시간 광장 (파이어베이스): 친구 위치·눈 던지기를 거의 바로 주고받는다.
- * - 선생님이 자기 파이어베이스 설정을 넣었으면 그것, 아니면 공용(RT_DEFAULT)을 쓴다.
+ * - 선생님이 자기 파이어베이스 설정을 넣었을 때만 쓴다. (넣지 않으면 시트 방식)
  * - 연결이 안 되면(설정 없음·사람이 많아 꽉 참·학교망에서 막힘) 아무것도 안 하고,
  *   지금까지처럼 시트 방식(sync)만으로 돌아간다. 모두 시트 방식에도 계속 위치를 보내므로
  *   파이어베이스를 못 쓰는 친구와도 서로 보인다.
  * - 파이어베이스에는 번호·위치·던지기만 오가고, 나가면 지워진다. (편지·닉네임은 시트에만)
  * ===================================================================== */
-var RT_DEFAULT = { apiKey: "AIzaSyDwR80CpeI7PPN5EE4jZcYWq8xoVa0SNfk", authDomain: "santa-live-49153.firebaseapp.com", databaseURL: "https://santa-live-49153-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "santa-live-49153", appId: "1:1047726542838:web:61f0fbd45e77fc302741d7" }; // 공용 파이어베이스 설정 { apiKey, authDomain, databaseURL, projectId, appId }
+var RT_DEFAULT = null; // 공용 서버는 쓰지 않는다. 선생님이 자기 파이어베이스 설정을 넣었을 때만 실시간, 아니면 시트 방식
 var RT = (function () {
   var FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
   var conn = null, key = '', myNo = null, ok = false, h = null, lastStr = '', lastT = 0, myEv = [];
@@ -3454,7 +3457,7 @@ var RT = (function () {
   }
   // 파이어베이스 연결
   function fbConnect(cfg, path, onChange, onConn) {
-    var ref = null, closed = false;
+    var ref = null, closed = false, fails = 0;
     var ready = (window.firebase && firebase.database ? Promise.resolve() : script(FB + 'firebase-app-compat.js').then(function () { return script(FB + 'firebase-database-compat.js'); }))
       .then(function () {
         if (closed) return;
@@ -3462,13 +3465,13 @@ var RT = (function () {
         var app = firebase.apps.filter(function (a) { return a.name === name; })[0] || firebase.initializeApp(cfg, name);
         var db = app.database();
         ref = db.ref('r/' + path);
-        db.ref('.info/connected').on('value', function (s) { if (!closed) onConn(!!s.val()); });
+        db.ref('.info/connected').on('value', function (s) { if (!closed && fails < 3) onConn(!!s.val()); });
         ref.on('child_added', function (s) { onChange(s.key, s.val()); });
         ref.on('child_changed', function (s) { onChange(s.key, s.val()); });
         ref.on('child_removed', function (s) { onChange(s.key, null); });
       }).catch(function () { onConn(false); });
     return {
-      set: function (k, v) { if (ref) ref.child(k).set(v).catch(function () {}); },
+      set: function (k, v) { if (ref) ref.child(k).set(v).then(function () { fails = 0; }, function () { if (++fails >= 3) onConn(false); }); },
       dropOnLeave: function (k) { if (ref) ref.child(k).onDisconnect().remove(); },
       close: function (mine) { closed = true; if (ref) { ref.off(); mine.forEach(function (k) { ref.child(k).remove().catch(function () {}); }); } }
     };
@@ -3503,7 +3506,7 @@ var RT = (function () {
   function start(live, no, handlers) {
     h = handlers;
     var cfg = null;
-    try { cfg = live && live.cfg ? JSON.parse(live.cfg) : RT_DEFAULT; } catch (e) { cfg = RT_DEFAULT; }
+    try { cfg = live && live.cfg ? JSON.parse(live.cfg) : RT_DEFAULT; } catch (e) { cfg = null; }
     var q = location.search, useMock = !!window.MOCK && !/[?&]rt=(0|fb)/.test(q); // 미리보기: 기본은 흉내, rt=fb 진짜 파이어베이스, rt=0 끔
     if (useMock) cfg = { databaseURL: 'mock' };
     if (window.MOCK && /[?&]rt=0/.test(q)) cfg = null;
@@ -3520,11 +3523,11 @@ var RT = (function () {
     if (conn) conn.close(['p' + myNo, 'e' + myNo]);
     conn = null; key = ''; ok = false;
   }
-  // 내 위치: 움직이면 0.3초마다, 가만히 있으면 바뀔 때·5초마다만 (무료 한도를 아끼려고)
+  // 내 위치: 움직이면 0.2초마다, 가만히 있으면 바뀔 때·5초마다만 (무료 한도를 아끼려고)
   function sendPos(s) {
     if (!ok || !conn) return;
     var str = JSON.stringify(s), now = Date.now();
-    if (now - lastT < (s.m ? 300 : 150)) return;
+    if (now - lastT < (s.m ? 200 : 120)) return;
     if (str === lastStr && now - lastT < 5000) return;
     lastStr = str; lastT = now;
     conn.set('p' + myNo, JSON.stringify({ s: s, t: now + TIME_OFF }));
@@ -3691,6 +3694,8 @@ function plazaCall() { return S.teacher ? api('adminPlaza', { pw: S.pw, classId:
 function startGame() {
   document.body.classList.remove('scr-mode'); document.body.classList.add('game-mode'); document.documentElement.classList.add('game-mode');
   GAME_ON = true; resize();
+  // 키보드 안내: 처음 10초만 펼쳐 두고 접는다 (⌨️ 화살표를 누르면 언제든 다시 열림)
+  var hp = $('help'); if (hp && !hp.dataset.on) { hp.dataset.on = '1'; $('helpTg').onclick = function () { clearTimeout(hp.tm); hp.classList.toggle('fold'); this.blur(); }; } if (hp) { hp.classList.remove('fold'); clearTimeout(hp.tm); hp.tm = setTimeout(function () { hp.classList.add('fold'); }, 10000); }
   $('openMode').classList.toggle('hidden', !DEMO); $('snowOpen').classList.toggle('hidden', !DEMO); $('fightSw').classList.toggle('hidden', !DEMO);
   cam.x = me.x - cv.width / cam.s / 2; cam.y = GROUND - cv.height / cam.s * 0.82;
   $('dday').textContent = ddayText(); lastBtn = '';
@@ -3761,6 +3766,7 @@ function myState() {
 function pushEv(e) { pendingEv.push(e); RT.sendEv(e); }
 function syncMs() { return RT.isOk() ? 3000 : SYNC_MS; } // 실시간이 되면 시트 방식은 천천히(눈사람·명단 바뀜 확인용)
 setInterval(function () { if (GAME_ON && !DEMO && RT.isOk()) RT.sendPos(myState()); }, 100);
+setInterval(function () { var t = $('rtTag'); if (t) t.classList.toggle('hidden', !(GAME_ON && !DEMO && RT.isOk())); }, 1000); // ⚡ = 실시간(파이어베이스) 연결됨
 function startRt(p) {
   RT.start(p.live, p.me.no, {
     pos: function (no, s, age) {
@@ -3819,7 +3825,7 @@ function applyRemote(f, s, age, rtt) {
   if (s.l) { if (!f.ladder) { f.ladder = { x: f.x, top: s.l, bottom: GROUND }; } f.ladder.top = s.l; }
   else if (f.ladder) { f.ladder = null; f.y = GROUND; }
   f.holding = s.h || null; f.snowball = !!s.sb; f.rollT = s.r ? (f.rollT || ROLL_T) : 0;
-  f.stunT = s.st || 0; f.immuneT = s.im ? (f.immuneT || 1) : 0; f.hits = s.hits || 0; f.netMoving = !!s.m;
+  f.stunT = s.st || 0; f.immuneT = s.im ? (f.immuneT || 1) : 0; if ((s.hits || 0) > (f.hits || 0) && !s.st) f.ouchT = OUCH_T; f.hits = s.hits || 0; f.netMoving = !!s.m;
   if (s.p && !f.pose) { f.pose = s.p; f.poseT = 0.5; }
 }
 function remoteUpdate(f, dt) { // 많이 뒤처지면(250 넘게) 빨리 따라잡는다 // 받은 자리까지 걸어가듯 부드럽게 따라간다
@@ -3827,7 +3833,7 @@ function remoteUpdate(f, dt) { // 많이 뒤처지면(250 넘게) 빨리 따라�
   var dx = f.tx - f.x;
   f.moving = false;
   if (Math.abs(dx) > 800) f.x = f.tx;
-  else if (Math.abs(dx) > 4) { f.x += Math.sign(dx) * Math.min(Math.abs(dx), WALK * (Math.abs(dx) > 250 ? 2.4 : 1.15) * dt); if (!f.ladder) f.face = Math.sign(dx); f.moving = true; }
+  else if (Math.abs(dx) > 4) { f.x += Math.sign(dx) * Math.min(Math.abs(dx), WALK * (Math.abs(dx) > 250 ? 3 : Math.abs(dx) > 40 ? 1.6 : 1.15) * dt); if (!f.ladder) f.face = Math.sign(dx); f.moving = true; }
   else f.face = f.netFace || f.face;
   if (f.ladder) {
     f.ladder.x = f.x;
@@ -3917,7 +3923,7 @@ function renderTeacher() {
   $('tUrl').textContent = studentUrl();
   $('openAtInput').value = toLocalInput(d.openAt);
   if (document.activeElement !== $('boardUrlInput')) $('boardUrlInput').value = d.boardUrl || '';
-  $('liveState').textContent = d.liveProject ? '✅ 내 파이어베이스 사용 중 (' + d.liveProject + ')' : '지금은 공용 실시간 서버를 써요.';
+  $('liveState').textContent = d.liveProject ? '✅ 내 파이어베이스 사용 중 (' + d.liveProject + ')' : '지금은 기본 방식이에요. (친구 움직임 1~2초 늦음)';
   $('openState').textContent = d.open ? '🎁 지금 편지가 열려 있어요. 학생들은 더 이상 쓸 수 없어요.' : '✏️ 지금은 편지를 쓰는 기간이에요. (' + fmtKST(d.openAt) + '에 열림)';
   if (!S.cls || !d.classes.some(function (c) { return c.id === S.cls; })) S.cls = d.classes[0] ? d.classes[0].id : '';
   $('classTabs').innerHTML = d.classes.map(function (c) { return '<button data-cls="' + esc(c.id) + '" class="' + (c.id === S.cls ? 'sel' : '') + '">' + esc(c.id) + '반</button>'; }).join('');
@@ -4039,7 +4045,7 @@ function parseFbCfg(t) {
   while ((m = re.exec(t))) o[m[1]] = m[2];
   return JSON.stringify(o);
 }
-$('saveLiveCfg').onclick = function () { adminDo('setLiveCfg', { cfg: parseFbCfg($('liveCfgInput').value) }, $('liveCfgInput').value.trim() ? '내 파이어베이스를 저장했어요. 학생들이 광장에 다시 들어오면 적용돼요.' : '공용 실시간 서버를 쓰도록 되돌렸어요.').then(function () { $('liveCfgInput').value = ''; }); };
+$('saveLiveCfg').onclick = function () { adminDo('setLiveCfg', { cfg: parseFbCfg($('liveCfgInput').value) }, $('liveCfgInput').value.trim() ? '내 파이어베이스를 저장했어요. 학생들이 광장에 다시 들어오면 적용돼요.' : '파이어베이스 연결을 끊었어요. 기본 방식으로 돌아가요.').then(function () { $('liveCfgInput').value = ''; }); };
 $('saveBoardUrl').onclick = function () { adminDo('setBoardUrl', { boardUrl: $('boardUrlInput').value }, '칠판에 보일 주소를 저장했어요.'); };
 $('saveOpenAt').onclick = function () { var v = $('openAtInput').value; if (v) adminDo('setOpenAt', { openAt: v + ':00+09:00' }, '편지 여는 때를 저장했어요.'); };
 $('copyUrl').onclick = function () {
