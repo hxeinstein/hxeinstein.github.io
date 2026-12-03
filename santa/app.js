@@ -2450,7 +2450,7 @@ cv.addEventListener('pointerdown', function (e) {
 
 var toastT;
 /* 토스트는 body에 둔다 (#game 안에 있으면 입장·선생님 화면에서 안 보임) */
-function toast(m) { var t = document.getElementById('toast'); if (t.parentNode !== document.body) document.body.appendChild(t); t.textContent = m; t.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(function () { t.style.opacity = 0; }, 2200); }
+function toast(m, ms) { var t = document.getElementById('toast'); if (t.parentNode !== document.body) document.body.appendChild(t); t.textContent = m; t.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(function () { t.style.opacity = 0; }, ms || 2600); }
 
 /* ===== 움직임 ===== */
 var WALK = 320, CLIMB = 260;
@@ -3934,11 +3934,14 @@ $('tRefresh').onclick = function () { reloadAdmin().then(function () { toast('�
 function reloadAdmin() { return api('adminData', { pw: S.pw }).then(function (d) { S.admin = d; renderTeacher(); }).catch(function (e) { toast(errMsg(e)); }); }
 function adminDo(action, args, msg) {
   args.pw = S.pw;
-  return api(action, args).then(function (r) { if (msg) toast(msg); return reloadAdmin().then(function () { return r; }); }).catch(function (e) { toast(errMsg(e)); });
+  if (msg) toast('저장하는 중…', 30000);
+  return api(action, args).then(function (r) { return reloadAdmin().then(function () { if (msg) toast(msg, 4000); return r; }); }) // 다시 그린 뒤에 알림.catch(function (e) { toast(errMsg(e)); });
 }
 function fmtKST(iso) { return new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' }); }
 function toLocalInput(iso) { var d = new Date(iso); if (isNaN(d)) return ''; return new Date(d.getTime() + 9 * 36e5).toISOString().slice(0, 16); }
 function studentUrl() { return (S.admin && S.admin.url) || location.href.split('?')[0]; }
+var stuOpen = false; // 학생 목록 펼침 상태 (다시 그려도 유지)
+document.addEventListener('toggle', function (e) { if (e.target.id === 'stuList') stuOpen = e.target.open; }, true);
 function renderTeacher() {
   var d = S.admin;
   $('tUrl').textContent = studentUrl();
@@ -3982,10 +3985,10 @@ function renderClassPanel(c) {
     (assigned ? '<div class="t-tools"><b class="jua">🔁 두 학생 짝 바꾸기</b><select id="swA">' + opts + '</select><select id="swB">' + opts + '</select><button class="small" id="swapBtn">바꾸기</button></div>' +
       '<p class="muted" style="margin:4px 0 0">전학·결석 등으로 맡은 친구를 바꿀 때 써요. 이미 산타 편지를 쓴 학생은 바꿀 수 없어요.</p>' : '') + '</div>';
   h += '</div>';
-  h += '<details><summary class="jua" style="cursor:pointer;font-size:18px;margin-bottom:8px">👥 학생 목록 (번호 · 비밀번호 · 닉네임)</summary>' +
+  h += '<details id="stuList"' + (stuOpen ? ' open' : '') + '><summary class="jua" style="cursor:pointer;font-size:18px;margin-bottom:8px">👥 학생 목록 (번호 · 비밀번호 · 닉네임)</summary>' +
     '<div style="overflow:auto"><table><tr><th>번호</th><th>비밀번호</th><th>닉네임</th><th>산타 대상</th><th>산타 편지</th><th>보낸/받은</th><th></th></tr>' +
     st.map(function (s) {
-      return '<tr><td>' + s.no + '</td><td>' + (s.pinSet ? '정함 ✅' : '<span class="muted">아직</span>') + '</td><td>' + (s.kind ? '<img class="kind-mini" src="' + BASE + s.kind + '_1.png" alt=""> ' : '') + (s.nick ? esc(s.nick) : '<span class="muted">아직</span>') + '</td>' +
+      return '<tr><td>' + s.no + '</td><td>' + (s.pinSet ? '정함 ✅' : '<span class="muted">아직</span>') + '</td><td>' + (s.kind && s.nick ? '<img class="kind-mini" src="' + BASE + s.kind + '_1.png" alt=""> ' : '') + (s.nick ? esc(s.nick) : '<span class="muted">아직</span>') + '</td>' +
         '<td>' + (s.santaFor ? s.santaFor + '번' : '-') + '</td><td>' + (s.santaFor ? (s.wroteSanta ? '✅' : '❌') : '-') + '</td>' +
         '<td>' + s.sent + ' / ' + s.received + '</td>' +
         '<td>' + (s.pinSet ? '<button class="small gray" data-pinreset="' + s.no + '">비밀번호 초기화</button> ' : '') + (s.nick ? '<button class="small gray" data-reset="' + s.no + '">닉네임 초기화</button>' : '') + '</td></tr>';
