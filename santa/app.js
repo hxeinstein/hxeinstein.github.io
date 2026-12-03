@@ -2322,6 +2322,24 @@ function liveSync(args) {
     else setTimeout(function () { try { resolve(JSON.parse(JSON.stringify(MOCK.sync(args)))); } catch (e) { reject(e); } }, 120);
   });
 }
+/* --- 앱 안 확인 창: confirm/prompt 대신 (확인 창이 막힌 브라우저에서도 동작) ---
+   ask(글, 확인단추이름) → true/false,  ask(글, 단추, 처음값) → 넣은 글 또는 null */
+function ask(msg, okText, input) {
+  return new Promise(function (done) {
+    var txt = input != null, d = document.createElement('div'); d.className = 'ask-wrap';
+    d.innerHTML = '<div class="ask"><p></p>' + (txt ? '<input class="ask-in">' : '') +
+      '<div class="ask-btns"><button type="button" class="ask-no">취소</button><button type="button" class="ask-ok"></button></div></div>';
+    d.querySelector('p').textContent = msg; d.querySelector('.ask-ok').textContent = okText || '확인';
+    var inp = d.querySelector('.ask-in'); if (inp) inp.value = input;
+    function end(ok) { removeEventListener('keydown', key, true); d.remove(); done(txt ? (ok ? inp.value : null) : ok); }
+    function key(e) { e.stopPropagation(); if (e.key === 'Escape') end(false); else if (e.key === 'Enter') { e.preventDefault(); end(true); } }
+    d.querySelector('.ask-no').onclick = function () { end(false); };
+    d.querySelector('.ask-ok').onclick = function () { end(true); };
+    d.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    addEventListener('keydown', key, true); document.body.appendChild(d);
+    setTimeout(function () { if (inp) { inp.focus(); inp.select(); } else d.querySelector('.ask-ok').focus(); }, 30);
+  });
+}
 function errMsg(e) { var m = (e && e.message) || String(e); return m.replace(/^Error:\s*/, '').replace(/^Exception:\s*/, ''); }
 
 /* ===== 그림 불러오기 ===== */
@@ -2431,7 +2449,8 @@ cv.addEventListener('pointerdown', function (e) {
 });
 
 var toastT;
-function toast(m) { var t = document.getElementById('toast'); t.textContent = m; t.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(function () { t.style.opacity = 0; }, 2200); }
+/* 토스트는 body에 둔다 (#game 안에 있으면 입장·선생님 화면에서 안 보임) */
+function toast(m) { var t = document.getElementById('toast'); if (t.parentNode !== document.body) document.body.appendChild(t); t.textContent = m; t.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(function () { t.style.opacity = 0; }, 2200); }
 
 /* ===== 움직임 ===== */
 var WALK = 320, CLIMB = 260;
@@ -3615,7 +3634,7 @@ $('pinBtn').onclick = function () {
   var pin = $('pinInput').value, btn = this;
   if (pin.length !== 4) return toast('숫자 4자리를 넣어 주세요.');
   if (!S.pickSet && $('pin2Input').value !== pin) return toast('두 번 넣은 숫자가 달라요. 다시 넣어 주세요.');
-  if (!S.pickSet && !confirm(S.pickNo + '번이 맞나요? 내 번호가 아니면 친구가 못 들어와요.')) return;
+  (S.pickSet ? Promise.resolve(true) : ask(S.pickNo + '번이 맞나요?\n내 번호가 아니면 친구가 못 들어와요.')).then(function (ok) { if (!ok) return;
   busy(btn, true);
   api('pinLogin', { classPw: S.classPw, no: S.pickNo, pin: pin }).then(function (r) {
     S.code = r.code; store.set('santa-code', r.code);
@@ -3625,6 +3644,7 @@ $('pinBtn').onclick = function () {
     var m = errMsg(e); toast(m);
     if (/비밀번호가 맞지/.test(m)) { $('pinInput').value = ''; $('pinInput').focus(); }
   }).then(function () { busy(btn, false); });
+  });
 };
 $('toTeacher').onclick = function () { openTLogin(); };
 $('toStudent').onclick = function () { show('v-login'); };
@@ -3869,7 +3889,7 @@ function applySnowmen(list) {
 
 /* --- 캐릭터 바꾸기·나가기 --- */
 $('meTag').onclick = function () {
-  if (me.teacher) { if (confirm('선생님 화면(설정)으로 돌아갈까요?')) $('logoutBtn').onclick(); return; } // 산타 → 선생님 화면
+  if (me.teacher) { ask('선생님 화면(설정)으로 돌아갈까요?').then(function (ok) { if (ok) $('logoutBtn').onclick(); }); return; } // 산타 → 선생님 화면
   if (DEMO) return;
   renderKinds('kindPick2', me.kind, function (k) {
     api('claimNickname', { code: S.code, kind: k }).then(function () { me.kind = k; needPlaza = true; $('m-kind').classList.add('hidden'); toast('캐릭터를 바꿨어요!'); })
@@ -3989,15 +4009,16 @@ function renderClassPanel(c) {
   }).join('') : '<p class="muted">해당하는 편지가 없어요.</p>';
   $('classPanel').innerHTML = h;
   $('assignBtn').onclick = function () {
-    if (assigned && !confirm('산타를 다시 배정할까요? 학생들의 “너는 ○번 친구의 산타!”가 모두 바뀌어요.')) return;
     var skip = $('skipInput').value.trim();
-    if (skip && !confirm('결번 ' + skip + '번을 빼고 배정할까요? 이 번호는 광장과 친구 목록에서 빠져요.')) return;
-    adminDo('assignSanta', { classId: c.id, skip: skip }, '산타 배정을 마쳤어요! 🎅');
+    (assigned ? ask('산타를 다시 배정할까요?\n학생들의 “너는 ○번 친구의 산타!”가 모두 바뀌어요.', '다시 배정') : Promise.resolve(true))
+      .then(function (ok) { return ok && (!skip || ask('결번 ' + skip + '번을 빼고 배정할까요?\n이 번호는 광장과 친구 목록에서 빠져요.')); })
+      .then(function (ok) { if (ok) adminDo('assignSanta', { classId: c.id, skip: skip }, '산타 배정을 마쳤어요! 🎅'); });
   };
   $('boardBtn').onclick = function () { showBoard(c); };
   $('pwBtn').onclick = function () {
-    var v = prompt('새 반 암호를 넣어 주세요. (띄어쓰기 없이 2~12자, 예: 눈사람27)', c.pw); if (v === null) return;
-    adminDo('setClassPw', { classId: c.id, classPw: v }, '반 암호를 바꿨어요.');
+    ask('새 반 암호를 넣어 주세요.\n(띄어쓰기 없이 2~12자, 예: 눈사람27)', '바꾸기', c.pw).then(function (v) {
+      if (v !== null) adminDo('setClassPw', { classId: c.id, classPw: v }, '반 암호를 바꿨어요.');
+    });
   };
   $('santaGo').onclick = function () { S.teacher = true; enterPlaza(); };
   $('fightBtn').onclick = function () { adminDo('setFight', { classId: c.id, on: !c.fight }, c.fight ? '눈싸움을 껐어요. 학생 화면에 곧 반영돼요.' : '눈싸움을 켰어요.'); };
@@ -4006,8 +4027,7 @@ function renderClassPanel(c) {
     $('swapBtn').onclick = function () {
       var a = Number($('swA').value), b = Number($('swB').value);
       if (a === b) return toast('서로 다른 두 학생을 골라 주세요.');
-      if (!confirm(a + '번과 ' + b + '번이 맡은 친구를 서로 바꿀까요?')) return;
-      adminDo('swapSanta', { classId: c.id, a: a, b: b }, '짝을 바꿨어요.');
+      ask(a + '번과 ' + b + '번이 맡은 친구를\n서로 바꿀까요?', '바꾸기').then(function (ok) { if (ok) adminDo('swapSanta', { classId: c.id, a: a, b: b }, '짝을 바꿨어요.'); });
     };
   }
 }
@@ -4016,18 +4036,23 @@ $('classPanel').addEventListener('click', function (e) {
   var b;
   if ((b = e.target.closest('[data-f]'))) { letterFilter = b.dataset.f; renderTeacher(); return; }
   if ((b = e.target.closest('[data-hold]'))) {
-    var memo = prompt('학생에게 보여 줄 부탁을 짧게 써 주세요. (예: 친구가 속상할 수 있는 말을 고쳐 줄래?)', '친구가 속상할 수 있는 표현을 고쳐 줄래?');
-    if (memo === null) return;
-    adminDo('setLetterStatus', { id: b.dataset.hold, status: '보류', memo: memo }, '보류했어요. 학생 화면에 부탁이 보여요.'); return;
+    var hid = b.dataset.hold;
+    ask('학생에게 보여 줄 부탁을 짧게 써 주세요.', '보류하기', '친구가 속상할 수 있는 표현을 고쳐 줄래?').then(function (memo) {
+      if (memo !== null) adminDo('setLetterStatus', { id: hid, status: '보류', memo: memo }, '보류했어요. 학생 화면에 부탁이 보여요.');
+    }); return;
   }
   if ((b = e.target.closest('[data-ok]'))) { adminDo('setLetterStatus', { id: b.dataset.ok, status: '정상' }, '정상으로 바꿨어요.'); return; }
   if ((b = e.target.closest('[data-pinreset]'))) {
-    if (!confirm(b.dataset.pinreset + '번 학생의 비밀번호를 지울까요? 그 번호로 들어와 있던 기기도 나가고, 학생이 다시 정하게 돼요.')) return;
-    adminDo('resetPin', { classId: S.cls, no: Number(b.dataset.pinreset) }, '비밀번호를 지웠어요. 학생이 다시 정하면 돼요.'); return;
+    var pn = Number(b.dataset.pinreset);
+    ask(pn + '번 학생의 비밀번호를 지울까요?\n그 번호로 들어와 있던 기기도 나가고,\n학생이 다시 정하게 돼요.', '지우기').then(function (ok) {
+      if (ok) adminDo('resetPin', { classId: S.cls, no: pn }, '비밀번호를 지웠어요. 학생이 다시 정하면 돼요.');
+    }); return;
   }
   if ((b = e.target.closest('[data-reset]'))) {
-    if (!confirm(b.dataset.reset + '번 학생의 닉네임을 지울까요? 학생이 다시 고르게 돼요.')) return;
-    adminDo('resetNickname', { classId: S.cls, no: Number(b.dataset.reset) }, '닉네임을 지웠어요.');
+    var rn = Number(b.dataset.reset);
+    ask(rn + '번 학생의 닉네임을 지울까요?\n학생이 다시 고르게 돼요.', '지우기').then(function (ok) {
+      if (ok) adminDo('resetNickname', { classId: S.cls, no: rn }, '닉네임을 지웠어요.');
+    });
   }
 });
 $('addClassBtn').onclick = function () {
@@ -4051,7 +4076,7 @@ $('saveBoardUrl').onclick = function () { adminDo('setBoardUrl', { boardUrl: $('
 $('saveOpenAt').onclick = function () { var v = $('openAtInput').value; if (v) adminDo('setOpenAt', { openAt: v + ':00+09:00' }, '편지 여는 때를 저장했어요.'); };
 $('copyUrl').onclick = function () {
   var u = studentUrl();
-  (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { toast('주소를 복사했어요.'); }).catch(function () { prompt('아래 주소를 복사해 주세요.', u); });
+  (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { toast('주소를 복사했어요.'); }).catch(function () { ask('아래 주소를 복사해 주세요.', '닫기', u); });
 };
 // 칠판(TV)에 크게 띄우기: 주소 + 반 암호
 function showBoard(c) {
