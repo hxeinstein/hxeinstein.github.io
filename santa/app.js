@@ -3185,7 +3185,8 @@ function updateSnow(dt) {
     if (c.stunT) { c.stunT -= dt; c.moving = false; if (c.stunT <= 0) { c.stunT = 0; c.immuneT = IMMUNE_T; if (c.isMe) toast('정신 차렸다! 10초 동안은 안 맞아요 🛡️'); } }
     else if (c.immuneT) { c.immuneT -= dt; if (c.immuneT <= 0) c.immuneT = 0; }
     // 한동안 안 맞으면 맞은 횟수가 줄어든다 (6초 뒤부터 3초마다 1)
-    if (c.hits) { c.hitAgo = (c.hitAgo || 0) + dt; if (c.hitAgo > 6) { c.hits--; c.hitAgo = 3; } }
+    // 친구(원격)의 맞은 횟수는 받은 값만 쓴다. 여기서 줄이면 다시 받을 때 또 맞은 걸로 보여 계속 어지러워함
+    if (c.hits && (DEMO || c.isMe)) { c.hitAgo = (c.hitAgo || 0) + dt; if (c.hitAgo > 6) { c.hits--; c.hitAgo = 3; } }
   });
   balls = balls.filter(function (b) { b.t += dt; if (b.t >= b.dur) { hitChar(b.to, b.from); return false; } return true; });
   bits = bits.filter(function (b) { b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 1200 * dt; return b.life > 0; });
