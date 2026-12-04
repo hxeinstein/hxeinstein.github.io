@@ -285,9 +285,11 @@
     inn.appendChild(tags);
     inn.appendChild(el('p', 'sum', a.summary));
     var acts = el('div', 'acts');
-    if (a.video) { var vb = el('button', 'primary', '▶ 시연 영상'); vb.type = 'button'; vb.onclick = function () { openVideo(a); }; acts.appendChild(vb); }
-    var ask = el('a', a.video ? 'ghost' : 'primary', '사용 문의'); ask.href = IG; ask.target = '_blank'; ask.rel = 'noopener';
-    acts.appendChild(ask);
+    // url이 있으면 바로 쓰는 웹앱, 없으면 DM으로 받는 웹앱
+    if (a.url) { var go = el('a', 'primary', '바로 쓰기 ↗'); go.href = a.url; go.target = '_blank'; go.rel = 'noopener'; acts.appendChild(go); }
+    if (a.video) { var vb = el('button', a.url ? 'ghost' : 'primary', '▶ 시연 영상'); vb.type = 'button'; vb.onclick = function () { openVideo(a); }; acts.appendChild(vb); }
+    if (a.manual) { var mn = el('a', 'ghost', '설명서'); mn.href = a.manual; mn.target = '_blank'; mn.rel = 'noopener'; acts.appendChild(mn); }
+    if (!a.url) { var ask = el('a', a.video ? 'ghost' : 'primary', '사용 문의'); ask.href = IG; ask.target = '_blank'; ask.rel = 'noopener'; acts.appendChild(ask); }
     inn.appendChild(acts);
     card.appendChild(inn);
 
