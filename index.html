@@ -104,6 +104,16 @@
   .more { border-top:2px solid var(--line); background:var(--soft); }
   .more > button { width:100%; border:0; background:transparent; padding:10px; font-weight:700; color:var(--blue); cursor:pointer; font-size:14px; }
   .more .detail { padding:4px 16px 16px; font-size:14.5px; }
+  /* 오픈 예정 카드: 회색으로 */
+  .app.soon { background:#f1efeb; border-color:#b9b4ad; box-shadow:none; }
+  .app.soon .shot { background:#8f8a84; border-bottom-color:#b9b4ad; }
+  .app.soon .shot img { filter:grayscale(1) brightness(1.05) contrast(.85); opacity:.75; }
+  .app.soon .badge { position:absolute; right:12px; bottom:14px; transform:rotate(-4deg); background:#fffdf8; color:#5f5a54; border:2px dashed #8f8a84; border-radius:999px; padding:8px 18px; font-weight:800; font-size:18px; white-space:nowrap; }
+  .app.soon .kind, .app.soon h3, .app.soon .sum { color:#8a847d; }
+  .app.soon .tag { background:#e4e1dc !important; color:#7d776f !important; border-color:#cfcac3 !important; }
+  .app.soon .wait { flex:1; display:inline-flex; justify-content:center; align-items:center; border:2px dashed #b9b4ad; background:#e8e5e0; color:#8a847d; border-radius:10px; padding:10px 12px; font-weight:800; font-size:15px; cursor:default; }
+  .app.soon .more { background:#ebe8e3; border-top-color:#d6d1ca; }
+  .app.soon .more > button { color:#7d776f; }
   .detail h4 { margin:10px 0 4px; font-size:14px; }
   ol.flow { counter-reset:f; list-style:none; padding:0; margin:0; }
   ol.flow li { position:relative; padding:4px 0 4px 32px; }
@@ -236,7 +246,9 @@
   </div>
 </div>
 
-<script>/* 고친 내용이 바로 보이도록 data.js는 매번 새로 받기 */ document.write('<script src="data.js?t=' + Date.now() + '"><\/script>');</script>
+<script>/* 고친 내용이 바로 보이도록 data.js는 매번 새로 받기 */ document.write('<script src="data.js?t=' + Date.now() + '"><\/script>');
+  /* 연수용 웹앱 모아 보기(?v=id)일 때만 잠긴 바로가기 주소를 받기 */
+  if (/[?&]v=[\w-]+/.test(location.search)) document.write('<script src="showcase.js?t=' + Date.now() + '"><\/script>');</script>
 <script>
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   var IG = 'https://www.instagram.com/' + PROFILE.instagram + '/';
@@ -269,11 +281,12 @@
   /* ---------- 웹앱 ---------- */
   var appFilter = '전체', appQuery = '';
   function appCard(a) {
-    var card = el('article', 'app');
+    var card = el('article', a.soon ? 'app soon' : 'app');
     var shot = el('div', 'shot');
     var img = el('img'); img.src = a.thumb; img.alt = a.name + ' 썸네일'; img.loading = 'lazy';
     shot.appendChild(img);
-    if (a.video) { var pl = el('button', 'play', '▶ 영상'); pl.type = 'button'; pl.onclick = function () { openVideo(a); }; shot.appendChild(pl); }
+    if (a.soon) shot.appendChild(el('span', 'badge', a.soonBadge || '⏳ 곧 만나요'));
+    if (a.video && !a.soon) { var pl = el('button', 'play', '▶ 영상'); pl.type = 'button'; pl.onclick = function () { openVideo(a); }; shot.appendChild(pl); }
     card.appendChild(shot);
 
     var inn = el('div', 'in');
@@ -285,11 +298,21 @@
     inn.appendChild(tags);
     inn.appendChild(el('p', 'sum', a.summary));
     var acts = el('div', 'acts');
-    // url이 있으면 바로 쓰는 웹앱, 없으면 DM으로 받는 웹앱
+    // soon이면 오픈 예정(회색, 버튼 없음). url이 있으면 바로 쓰는 웹앱, 없으면 DM으로 받는 웹앱
+    if (a.soon) { var w = el('span', 'wait', a.soonText || '열심히 만드는 중이에요'); acts.appendChild(w); }
+    else if (SHOW_LINKS && SHOW_LINKS[a.id]) {
+      // 연수용 모아 보기: [사용 문의] 대신 바로가기
+      var lk = SHOW_LINKS[a.id];
+      if (lk.url) { var g2 = el('a', 'primary', '바로 쓰기 ↗'); g2.href = lk.url; g2.target = '_blank'; g2.rel = 'noopener'; acts.appendChild(g2); }
+      if (a.video) { var v2 = el('button', 'ghost', '▶ 영상'); v2.type = 'button'; v2.onclick = function () { openVideo(a); }; acts.appendChild(v2); }
+      if (lk.manual) { var m2 = el('a', 'ghost', '설명서'); m2.href = lk.manual; m2.target = '_blank'; m2.rel = 'noopener'; acts.appendChild(m2); }
+    }
+    else {
     if (a.url) { var go = el('a', 'primary', '바로 쓰기 ↗'); go.href = a.url; go.target = '_blank'; go.rel = 'noopener'; acts.appendChild(go); }
     if (a.video) { var vb = el('button', a.url ? 'ghost' : 'primary', '▶ 시연 영상'); vb.type = 'button'; vb.onclick = function () { openVideo(a); }; acts.appendChild(vb); }
     if (a.manual) { var mn = el('a', 'ghost', '설명서'); mn.href = a.manual; mn.target = '_blank'; mn.rel = 'noopener'; acts.appendChild(mn); }
     if (!a.url) { var ask = el('a', a.video ? 'ghost' : 'primary', '사용 문의'); ask.href = IG; ask.target = '_blank'; ask.rel = 'noopener'; acts.appendChild(ask); }
+    }
     inn.appendChild(acts);
     card.appendChild(inn);
 
@@ -300,8 +323,10 @@
     var ol = el('ol', 'flow'); a.flow.forEach(function (t) { ol.appendChild(el('li', '', t)); }); d.appendChild(ol);
     d.appendChild(el('h4', '', '이런 점이 좋아요'));
     var ul = el('ul', 'dots'); a.points.forEach(function (t) { ul.appendChild(el('li', '', t)); }); d.appendChild(ul);
-    var gb = el('div', 'getbox'); gb.appendChild(document.createTextNode(a.get + ' '));
-    var ig = el('a', '', '@' + PROFILE.instagram); ig.href = IG; ig.target = '_blank'; ig.rel = 'noopener'; gb.appendChild(ig);
+    var gb = el('div', 'getbox');
+    if (SHOW_LINKS && SHOW_LINKS[a.id] && !a.soon) gb.appendChild(document.createTextNode(SHOW_LINKS[a.id].get || '[바로 쓰기]를 누르면 새 탭에서 바로 열려요.'));
+    else { gb.appendChild(document.createTextNode(a.get + ' '));
+    var ig = el('a', '', '@' + PROFILE.instagram); ig.href = IG; ig.target = '_blank'; ig.rel = 'noopener'; gb.appendChild(ig); }
     d.appendChild(gb);
     tg.onclick = function () { d.hidden = !d.hidden; tg.textContent = d.hidden ? '자세히 보기 ▼' : '접기 ▲'; };
     more.appendChild(tg); more.appendChild(d);
@@ -309,11 +334,50 @@
     return card;
   }
 
-  function renderApps() {
+  /* ---------- 연수용 웹앱 모아 보기 (?v=id, 암호) ---------- */
+  var SHOW = (function () {
+    var m = location.search.match(/[?&]v=([\w-]+)/);
+    if (!m || typeof SHOWCASE === 'undefined') return null;
+    return SHOWCASE.filter(function (x) { return x.id === m[1]; })[0] || null;
+  })();
+  var SHOW_LINKS = null;
+  function showUnlock(pw) {
+    return unlock(SHOW, pw).then(function (t) {
+      SHOW_LINKS = t.links || {};
+      try { sessionStorage.setItem('pw_v_' + SHOW.id, pw); sessionStorage.removeItem('pw_' + SHOW.id); } catch (e) {}
+      renderApps();
+    });
+  }
+  function renderShowLock() {
     var box = document.getElementById('view-apps');
     box.innerHTML = '';
+    var lk = el('div', 'lock');
+    lk.appendChild(el('div', 'big', '🔒'));
+    lk.appendChild(el('h3', 'jua', '웹앱 모아 보기'));
+    lk.appendChild(el('p', '', '연수에서 안내받은 암호를 넣으면 웹앱을 바로 열어 볼 수 있어요.'));
+    var f = el('form'), inp = el('input'), go = el('button', 'primary', '열기');
+    inp.type = 'password'; inp.placeholder = '암호'; inp.autocomplete = 'off'; go.type = 'submit'; go.style.flex = 'none';
+    f.appendChild(inp); f.appendChild(go); lk.appendChild(f);
+    var err = el('div', 'err'); lk.appendChild(err);
+    f.onsubmit = function (e) {
+      e.preventDefault(); if (!inp.value) return;
+      go.disabled = true; err.textContent = '';
+      showUnlock(inp.value).catch(function () { err.textContent = '암호가 맞지 않아요.'; go.disabled = false; inp.select(); });
+    };
+    box.appendChild(lk);
+    setTimeout(function () { inp.focus(); }, 50);
+  }
+
+  function renderApps() {
+    var box = document.getElementById('view-apps');
+    if (SHOW && !SHOW_LINKS) {
+      var saved = null; try { saved = sessionStorage.getItem('pw_v_' + SHOW.id); } catch (e) {}
+      if (saved) { showUnlock(saved).catch(function () { try { sessionStorage.removeItem('pw_v_' + SHOW.id); } catch (e) {} renderShowLock(); }); return; }
+      renderShowLock(); return;
+    }
+    box.innerHTML = '';
     var head = el('div', 'mhead'), hl = el('div', 'grow');
-    hl.appendChild(el('h2', 'jua', '교실에서 바로 쓰는 웹앱'));
+    hl.appendChild(el('h2', 'jua', SHOW_LINKS && SHOW.title ? SHOW.title : '교실에서 바로 쓰는 웹앱'));
     hl.appendChild(el('p', '', '직접 만든 웹앱 ' + APPS.length + '개 · 교실과 학교에서 써 보며 다듬었어요.'));
     head.appendChild(hl);
     var mc = el('div', 'mascot'); var mi = el('img'); mi.src = 'assets/character.png'; mi.alt = ''; mc.appendChild(mi); head.appendChild(mc);
