@@ -393,8 +393,11 @@
     box.innerHTML = '';
     // 연수용 모아 보기에서는 잠금 안에 든 카드도 함께 (오픈 예정 카드는 맨 뒤로)
     var LIST = APPS;
-    if (SHOW_LINKS && SHOW.apps) {
-      LIST = APPS.filter(function (a) { return !a.soon; }).concat(SHOW.apps, APPS.filter(function (a) { return a.soon; }));
+    if (SHOW_LINKS) {
+      // 연수용에서만 바꿀 칸(분류, 오픈 예정 해제 등)을 덮어쓰기
+      var OV = SHOW.override || {};
+      var base = APPS.map(function (a) { return OV[a.id] ? Object.assign({}, a, OV[a.id]) : a; });
+      LIST = base.filter(function (a) { return !a.soon; }).concat(SHOW.apps || [], base.filter(function (a) { return a.soon; }));
       document.getElementById('appCnt').textContent = LIST.length;
     }
     var head = el('div', 'mhead'), hl = el('div', 'grow');
