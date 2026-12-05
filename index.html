@@ -267,10 +267,25 @@
   function openVideo(a) {
     document.getElementById('mtitle').textContent = a.name + ' · 시연 영상';
     mbody.innerHTML = '';
-    var v = el('video'); v.controls = true; v.playsInline = true; v.preload = 'metadata'; v.poster = a.thumb; v.src = a.video;
+    var v = el('video'); v.controls = true; v.playsInline = true; v.preload = 'metadata'; v.poster = a.thumb;
     v.onerror = function () { mbody.innerHTML = ''; mbody.appendChild(el('div', 'msg', '영상을 준비하고 있어요.')); };
     mbody.appendChild(v);
     modal.hidden = false;
+    if (a.videoEnc && SHOW && KEYS[SHOW.id]) {
+      // 연수용 모아 보기의 잠긴 영상: 받아서 이 브라우저 안에서만 풀어 재생
+      mbody.appendChild(el('div', 'msg', '영상을 여는 중…'));
+      fetch(a.videoEnc).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(function (buf) {
+        var u = new Uint8Array(buf);
+        return crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, KEYS[SHOW.id], u.slice(12));
+      }).then(function (plain) {
+        if (modal.hidden) return;
+        var m = mbody.querySelector('.msg'); if (m) m.remove();
+        v.src = URL.createObjectURL(new Blob([plain], { type: 'video/mp4' }));
+        v.play().catch(function () {});
+      }).catch(function () { v.onerror(); });
+      return;
+    }
+    v.src = a.video;
     v.play().catch(function () {});
   }
   function closeVideo() { modal.hidden = true; mbody.innerHTML = ''; }
@@ -286,7 +301,7 @@
     var img = el('img'); img.src = a.thumb; img.alt = a.name + ' 썸네일'; img.loading = 'lazy';
     shot.appendChild(img);
     if (a.soon) shot.appendChild(el('span', 'badge', a.soonBadge || '⏳ 곧 만나요'));
-    if (a.video && !a.soon) { var pl = el('button', 'play', '▶ 영상'); pl.type = 'button'; pl.onclick = function () { openVideo(a); }; shot.appendChild(pl); }
+    if ((a.video || a.videoEnc) && !a.soon) { var pl = el('button', 'play', '▶ 영상'); pl.type = 'button'; pl.onclick = function () { openVideo(a); }; shot.appendChild(pl); }
     card.appendChild(shot);
 
     var inn = el('div', 'in');
@@ -304,7 +319,7 @@
       // 연수용 모아 보기: [사용 문의] 대신 바로가기
       var lk = SHOW_LINKS[a.id];
       if (lk.url) { var g2 = el('a', 'primary', '바로 쓰기 ↗'); g2.href = lk.url; g2.target = '_blank'; g2.rel = 'noopener'; acts.appendChild(g2); }
-      if (a.video) { var v2 = el('button', 'ghost', '▶ 영상'); v2.type = 'button'; v2.onclick = function () { openVideo(a); }; acts.appendChild(v2); }
+      if (a.video || a.videoEnc) { var v2 = el('button', 'ghost', '▶ 영상'); v2.type = 'button'; v2.onclick = function () { openVideo(a); }; acts.appendChild(v2); }
       if (lk.manual) { var m2 = el('a', 'ghost', '설명서'); m2.href = lk.manual; m2.target = '_blank'; m2.rel = 'noopener'; acts.appendChild(m2); }
     }
     else {
@@ -376,9 +391,15 @@
       renderShowLock(); return;
     }
     box.innerHTML = '';
+    // 연수용 모아 보기에서는 잠금 안에 든 카드도 함께 (오픈 예정 카드는 맨 뒤로)
+    var LIST = APPS;
+    if (SHOW_LINKS && SHOW.apps) {
+      LIST = APPS.filter(function (a) { return !a.soon; }).concat(SHOW.apps, APPS.filter(function (a) { return a.soon; }));
+      document.getElementById('appCnt').textContent = LIST.length;
+    }
     var head = el('div', 'mhead'), hl = el('div', 'grow');
     hl.appendChild(el('h2', 'jua', SHOW_LINKS && SHOW.title ? SHOW.title : '교실에서 바로 쓰는 웹앱'));
-    hl.appendChild(el('p', '', '직접 만든 웹앱 ' + APPS.length + '개 · 교실과 학교에서 써 보며 다듬었어요.'));
+    hl.appendChild(el('p', '', '직접 만든 웹앱 ' + LIST.length + '개 · 교실과 학교에서 써 보며 다듬었어요.'));
     head.appendChild(hl);
     var mc = el('div', 'mascot'); var mi = el('img'); mi.src = 'assets/character.png'; mi.alt = ''; mc.appendChild(mi); head.appendChild(mc);
     box.appendChild(head);
@@ -386,8 +407,8 @@
     var s = el('input', 'search'); s.type = 'search'; s.placeholder = '어떤 도구가 필요한가요? 이름·내용으로 찾기'; s.value = appQuery;
     box.appendChild(s);
 
-    var cats = ['전체'], cnt = { '전체': APPS.length };
-    APPS.forEach(function (a) { if (!cnt[a.tag]) { cnt[a.tag] = 0; cats.push(a.tag); } cnt[a.tag]++; });
+    var cats = ['전체'], cnt = { '전체': LIST.length };
+    LIST.forEach(function (a) { if (!cnt[a.tag]) { cnt[a.tag] = 0; cats.push(a.tag); } cnt[a.tag]++; });
     var chips = el('div', 'chips');
     cats.forEach(function (c) {
       var b = el('button', 'chip' + (c === appFilter ? ' on' : ''), c); b.type = 'button';
@@ -401,7 +422,7 @@
 
     function draw() {
       var q = appQuery.trim().toLowerCase();
-      var list = APPS.filter(function (a) {
+      var list = LIST.filter(function (a) {
         if (appFilter !== '전체' && a.tag !== appFilter) return false;
         if (!q) return true;
         return [a.name, a.tag, a.who, a.summary, a.when].concat(a.flow, a.points).join(' ').toLowerCase().indexOf(q) > -1;
