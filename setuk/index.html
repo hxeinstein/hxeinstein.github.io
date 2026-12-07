@@ -152,19 +152,22 @@ table.tbl tr.dup td { background: var(--warn-weak); }
 .chip.sm { padding: 2px 8px; font-size: 12.5px; }
 
 /* ===== 과하개쌤 홈페이지(hxeinstein.github.io)와 같은 디자인 =====
-   글꼴은 바깥에서 불러오지 않는다(보안 설정). PC에 Jua·Pretendard가 있으면 그것을, 없으면 맑은 고딕을 쓴다 */
+   글꼴은 바깥에서 불러오지 않는다(보안 설정). 한컴오피스 글꼴(제목 HY견고딕, 본문 함초롬돋움)이 있으면 그것을, 없으면 맑은 고딕을 쓴다 */
 :root {
   --bg: #bcdbe6; --card: #fffdf8; --paper: #fffaf2; --soft: #f6eee3; --line: #e4d9cb; --line2: #d3c4b0; --ink: #2b2b2b; --sub: #6b625a; --mute: #8f857b;
   --pri: #3d6fa3; --pri-weak: #e2edf5; --pri-ink: #2f5884; --mustard: #f0bd2c; --mustard-soft: #fdf0c4;
   --ok: #3f6b33; --ok-weak: #e3eedb; --warn: #9a4a1c; --warn-weak: #fbe6d8; --bad: #b5483c; --bad-weak: #f8dcd7;
   --bd: 2.5px solid var(--ink); --shadow: 4px 4px 0 var(--ink); --r: 14px;
-  --head: "Jua", "Pretendard", "Malgun Gothic", "맑은 고딕", sans-serif;
+  --head: "HYGothic-Extra", "HY견고딕", "Malgun Gothic", "맑은 고딕", sans-serif;
+  --body: "HCR Dotum", "함초롬돋움", "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif;
 }
+html, body { font-family: var(--body); }
+button, input, select, textarea { font-family: inherit; }
 html, body { background-color: var(--bg); background-image: radial-gradient(rgba(255,255,255,.55) 1.5px, transparent 1.6px); background-size: 22px 22px; color: var(--ink); font-size: 14.5px; }
 header.top { background: transparent; border: 0; padding: 14px 0 0; }
 .top-in { background: var(--paper); border: var(--bd); border-radius: var(--r); box-shadow: var(--shadow); max-width: 1200px; margin: 0 auto; width: calc(100% - 40px); padding: 12px 18px; }
 .brand { font-family: var(--head); font-weight: 400; font-size: 22px; }
-.brand small { font-family: "Pretendard", "Malgun Gothic", sans-serif; font-size: 12.5px; }
+.brand small { font-family: var(--body); font-size: 12.5px; }
 .lock { background: var(--ok-weak); color: var(--ok); border: 1.6px solid var(--ink); }
 .lock.ai { background: var(--mustard-soft); color: var(--ink); border-color: var(--ink); }
 nav.tabs { background: var(--paper); border: var(--bd); border-radius: var(--r); box-shadow: var(--shadow); max-width: 1200px; width: calc(100% - 40px); margin: 12px auto 0; padding: 8px; gap: 8px; }
