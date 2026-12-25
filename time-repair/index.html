@@ -99,6 +99,17 @@ button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
 .ccap p{margin:2px 0 0;font-size:17px}
 .crow{display:flex;gap:8px;align-items:center;margin-top:10px}
 .crow span{color:var(--mute);font-size:14px}
+/* 화면보다 길면 위쪽이 잘리지 않고 넘겨 볼 수 있게(가운데 맞춤 대신 바깥 여백으로 가운데) */
+#title,#intro{place-items:start center}
+#title>*,#intro>*{margin:auto}
+/* 휴대폰을 눕혔을 때: 그림 왼쪽, 글 오른쪽 */
+@media(max-height:540px) and (orientation:landscape){
+  #intro{padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
+  .cin{width:100%;max-width:1000px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:1fr auto;gap:8px 14px;align-items:center}
+  .cframe{grid-row:1/3;display:grid;place-items:center} .cframe svg{width:auto;max-width:100%;max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px)}
+  .ccap{margin:0;align-self:end;min-height:0} .ccap p{font-size:16px} .crow{margin:0;align-self:start;flex-wrap:wrap}
+  #title{padding:10px 16px} #title h1{font-size:34px} #title p{margin:4px auto;font-size:15px} #title .k{font-size:16px} #title .ctl{padding:6px 14px;margin:4px 0} #title button.pri{margin-top:4px}
+}
 .blink{animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.blink{animation:none;opacity:.3}}
