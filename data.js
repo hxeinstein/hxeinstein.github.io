@@ -70,7 +70,7 @@ var APPS = [
     "name": "쉿, 비밀의 산타",
     "tag": "학급 운영",
     "who": "담임 선생님",
-    "when": "12월, 크리스마스 전",
+    "when": "매년 12월, 크리스마스 전",
     "summary": "반 친구의 비밀 산타가 되어 이름을 숨긴 채 편지를 보내는 크리스마스 마니또 활동",
     "thumb": "assets/apps/santa/thumb.jpg",
     "soon": true,
