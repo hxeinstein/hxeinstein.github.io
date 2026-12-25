@@ -240,6 +240,39 @@
   #study.memeOn .memeShow{opacity:1;transform:translateX(-50%) scale(1)}
   #study.memeOn #studyStage{visibility:hidden}
   .done .memeShow{display:none}
+
+  /* 만든 사람 */
+  .made{position:absolute;left:3vw;bottom:1.6vh;font-size:12.5px;line-height:1.55;color:#5b4c3c;background:rgba(251,247,239,.72);border-radius:10px;padding:5px 11px}
+
+  /* ---------- 세로 화면(휴대폰·세워 둔 태블릿) ---------- */
+  @media (max-aspect-ratio:1/1){
+    #setup .stage{bottom:auto;top:5vh;height:27vh;transform:translateX(-50%)}
+    .setcard{left:4vw;right:4vw;top:auto;bottom:5.6vh;width:auto;max-width:640px;margin:0 auto;max-height:62vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+             transform:none!important;padding:20px 20px 16px}
+    .setcard h1{font-size:28px}.setcard .sub{font-size:15px;margin:4px 0 16px}
+    .field{margin-bottom:18px}.chip{padding:9px 15px;font-size:16px}.custom input{font-size:16px}
+    .tier{padding:8px 4px;font-size:12.5px}.tier b{font-size:15px}
+    .go{position:sticky;bottom:0}
+    .hint{display:none}
+    .made{left:0;right:0;bottom:.7vh;text-align:center;background:none;font-size:10.5px;line-height:1.45;padding:0 8px}
+
+    .stage{bottom:24vh;height:auto;width:min(78vw,46vh)}
+    .tag{top:7.4vh;padding:12px 14px}
+    #topRight{top:7.4vh;right:4vw} #timeTag{left:4vw;width:42vw;min-width:0} #gradeTag{width:46vw;min-width:0}
+    .tag .k{font-size:14px} #timeLeft{font-size:min(12.5vw,64px)} #gradeName{font-size:min(7.4vw,40px)} #gradeAnimal,#scoreNum{font-size:min(3.6vw,18px)}
+    .gbar{height:8px;margin-top:10px} #scoreNum{margin-top:7px}
+    #say{bottom:15vh;font-size:min(5.4vw,30px)}
+    #meterWrap{left:4vw;right:21vw;width:auto;bottom:4vh;padding:12px 14px} #meterWrap .k{font-size:14px} #meter{height:16px}
+    #gear{right:4vw;bottom:4.6vh;width:13vw;height:13vw;max-width:64px;max-height:64px;opacity:1} #gear svg{width:50%;height:50%}
+    #panel{left:4vw;right:4vw;width:auto;bottom:14vh;max-height:76vh;overflow-y:auto;transform:none!important} #panel .keys{display:none}
+    .veil .paper{padding:26px 22px;margin:0 5vw} .veil h2{font-size:min(6.6vw,40px);word-break:keep-all} .veil p{font-size:min(4.2vw,22px);word-break:keep-all} #calibNum{font-size:20vw}
+    .done .stage{bottom:auto;top:6vh;height:36vh;width:auto;transform:translateX(-50%)}
+    #result{left:4vw;right:4vw;width:auto;max-width:640px;margin:0 auto;top:auto;bottom:2.4vh;padding:20px;transform:translateY(20px)} #result.on{transform:none}
+    .badge{font-size:16px;padding:5px 14px} #resTitle{font-size:min(7.2vw,40px);margin:8px 0 4px} #resSub{font-size:15px} .stats{margin:14px 0;gap:8px} .stat{padding:10px 6px} .stat b{font-size:24px} .stat span{font-size:12.5px}
+    #fact{font-size:14.5px;padding:12px 14px} #fact em{font-size:12.5px} #again{margin-top:14px;position:static}
+  }
+  /* 납작한 가로 화면(휴대폰을 눕혔을 때)에서는 만든 사람 글자를 한 줄로 */
+  @media (max-height:460px) and (min-aspect-ratio:1/1){.made br{display:none}.made{font-size:10px;padding:2px 8px;max-width:46vw}}
 </style>
 </head>
 <body>
@@ -562,6 +595,7 @@
     <p class="err" id="err"></p>
     <p class="hint">F 전체화면 · 스페이스 잠깐 멈춤 · H 선생님 메뉴</p>
   </div>
+  <p class="made">만든 사람 과하개쌤 · Instagram @too.much.science <br>소리는 녹음하거나 저장하지 않아요. 글꼴은 구글 글꼴을 써요.</p>
 </section>
 
 <div class="veil" id="memeDlg"><div class="paper memeCard">
@@ -634,6 +668,12 @@
   </div></div>
   <div class="veil" id="pauseVeil"><div class="paper">
     <h2>잠깐 쉬는 중</h2><p>알도 같이 쉬고 있어요. 시간은 멈춰 있어요.</p>
+  </div></div>
+
+  <div class="veil" id="micVeil"><div class="paper">
+    <h2 id="micTitle">마이크가 빠졌어요</h2><p id="micText">마이크를 다시 꽂아 주세요. 시간은 멈춰 있어요.</p>
+    <button class="go" id="micBtn" style="margin-top:18px">마이크 다시 연결</button>
+    <button class="btn" id="micQuit" style="margin-top:12px;padding:10px 20px">처음으로</button>
   </div></div>
 
   <div class="paper" id="result">
@@ -799,6 +839,7 @@
 
   // 설정 카드·선생님 메뉴가 창 높이보다 크면 알맞게 줄이기 (작은 화면·브라우저 막대 때문에 잘리지 않게)
   function fitCards(){
+    if (matchMedia('(max-aspect-ratio:1/1)').matches){ $('.setcard').style.transform = $('#panel').style.transform = ''; return; }   // 세로 화면은 줄이지 않고 카드 안에서 넘겨 봐요
     const card = $('.setcard'); card.style.transform = 'translateY(-50%)';
     const s = Math.min(1, (innerHeight * 0.94) / card.offsetHeight, (innerWidth * 0.5) / card.offsetWidth);
     card.style.transform = `translateY(-50%) scale(${s})`;
@@ -841,7 +882,7 @@
 
   /* ---------- 마이크 ---------- */
   let analyser, buf, stream, ctx;
-  let level = 40, testLevel = 40;
+  let level = 40, testLevel = 40, deadAt = 0;
   async function openMic(){
     if (TEST) return;
     stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false } });
@@ -849,14 +890,43 @@
     const src = ctx.createMediaStreamSource(stream);
     analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
     src.connect(analyser); buf = new Float32Array(analyser.fftSize);
+    deadAt = 0; const mine = stream;
+    stream.getAudioTracks().forEach(t => t.addEventListener('ended', () => { if (stream === mine) micLost(); }));
   }
   function readDb(){
     if (TEST) return testLevel;
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});       // 전화·잠금 뒤에 멈춘 소리 듣기 다시 켜기
     analyser.getFloatTimeDomainData(buf);
     let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
     const rms = Math.sqrt(s / buf.length);
+    // 진짜 교실은 아주 조용해도 0이 아니에요. 5초 동안 완전히 0이면 마이크가 꺼졌거나 소리가 막힌 거예요.
+    if (rms > 0) deadAt = 0; else { deadAt = deadAt || performance.now(); if (performance.now() - deadAt > 5000) micLost(true); }
     return Math.max(MIN_DB, Math.min(MAX_DB, 20 * Math.log10(rms + 1e-9) + 90));
   }
+  /* 자습 중에 마이크가 빠지면: 조용한 척 점수가 오르지 않게 시간을 멈추고 알려요. 다시 꽂으면 저절로 이어져요. */
+  let lost = false;
+  function micLost(silent){
+    if (lost || !G || (G.phase !== 'run' && G.phase !== 'calib')) return;
+    lost = true; G.lost = true; hideMeme();
+    $('#micTitle').textContent = silent ? '소리가 하나도 안 들려요' : '마이크가 빠졌어요';
+    $('#micText').textContent = silent ? '마이크가 꺼져 있거나 음소거인지 봐 주세요. 시간은 멈춰 있어요.' : '마이크를 다시 꽂아 주세요. 시간은 멈춰 있어요.';
+    $('#micVeil').classList.add('on'); playShh();
+  }
+  async function micBack(){
+    if (!lost || !G) return;
+    const b = $('#micBtn'); b.disabled = true; b.textContent = '연결하는 중…';
+    try {
+      const old = stream, oldCtx = ctx; await openMic();
+      if (old && old !== stream) old.getTracks().forEach(t => t.stop());
+      if (oldCtx && oldCtx !== ctx) oldCtx.close().catch(() => {});
+      lost = false; $('#micVeil').classList.remove('on');
+      if (G){ G.lost = false; G.over = 0; G.last = performance.now(); if (G.phase === 'calib'){ G.calibLeft = 8; G.samples = []; } }
+    } catch (e) { $('#micText').textContent = '아직 마이크를 찾지 못했어요. 꽂은 뒤 다시 눌러 주세요. 시간은 멈춰 있어요.'; }
+    b.disabled = false; b.textContent = '마이크 다시 연결';
+  }
+  $('#micBtn').onclick = micBack; $('#micQuit').onclick = () => goHome();
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => { if (lost) setTimeout(micBack, 600); });
+
   $('#testIn').oninput = e => { testLevel = +e.target.value; $('#testVal').textContent = testLevel; };
 
   /* ---------- 선생님 짤 (선택): 한계~소리 막대 끝을 5칸으로 나눠 단계별 짤 ---------- */
@@ -1029,6 +1099,7 @@
   }
 
   function tick(){
+    if (G.lost){ G.last = performance.now(); return; }                // 마이크를 다시 꽂을 때까지 멈춤
     const now = performance.now();
     const realDt = Math.min(2, (now - G.last) / 1000); G.last = now;
     // 효과음이 나는 동안은 마이크 값 대신 직전 값을 씀
@@ -1144,7 +1215,7 @@
   $('#again').onclick = goHome;
 
   function goHome(){
-    clearInterval(loop); G = null; lastTier = null;
+    clearInterval(loop); G = null; lastTier = null; lost = false; $('#micVeil').classList.remove('on');
     $('#panel').classList.remove('on'); $('#pauseVeil').classList.remove('on'); $('#calibVeil').classList.remove('on');
     $('#pauseBtn').textContent = '잠깐 멈춤';
     $('#study').classList.remove('on'); $('#setup').classList.add('on');
@@ -1217,7 +1288,7 @@
     if (['legend','rare','common','sleepy'].includes(SHOT)) hatch();
   }, 300);
 
-  if (TEST) window.__egg = { score:v => { if (G){ G.noisyW = (1 - v/100) * Math.max(G.elapsed,120); } }, hatch:() => hatch(), jump:s => { if (G) G.elapsed = Math.max(0, G.duration - s); } };
+  if (TEST) window.__egg = { lost:s => micLost(s), score:v => { if (G){ G.noisyW = (1 - v/100) * Math.max(G.elapsed,120); } }, hatch:() => hatch(), jump:s => { if (G) G.elapsed = Math.max(0, G.duration - s); } };
 
   /* ---------- 아기 동물 그림 ---------- */
   const SHELL_BOTTOM = 'M30 220 L60 236 L85 212 L115 238 L145 210 L175 238 L205 212 L235 236 L270 220 C270 300 215 345 150 345 C85 345 30 300 30 220Z';
