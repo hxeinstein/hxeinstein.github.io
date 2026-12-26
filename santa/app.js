@@ -2344,24 +2344,29 @@ function errMsg(e) { var m = (e && e.message) || String(e); return m.replace(/^E
 
 /* ===== 그림 불러오기 ===== */
 var IMG = {}, BASE = (CFG.base || './') + 'img/';
-var LIST = { bg: 'bg.png', tree: 'tree_tall.png', tree0: 'tree.png' };
+var EXT = '.webp'; // 가벼운 그림(모두 1.6MB). 못 여는 브라우저면 loadAll이 .png로 바꿔 받는다
+var LIST = { bg: 'bg', tree: 'tree_tall', tree0: 'tree' };
 var KINDS = ['snowman', 'reindeer', 'penguin', 'gingerbread', 'polarbear', 'elf', 'bunny', 'fox'];
 KINDS.forEach(function (c) {
-  for (var i = 1; i <= 4; i++) LIST[c + i] = c + '_' + i + '.png';
-  for (var j = 1; j <= 3; j++) LIST[c + 'c' + j] = c + '_c' + j + '.png';
-  LIST[c + 's'] = c + '_s.png'; // 기절(✕✕) 그림
+  for (var i = 1; i <= 4; i++) LIST[c + i] = c + '_' + i;
+  for (var j = 1; j <= 3; j++) LIST[c + 'c' + j] = c + '_c' + j;
+  LIST[c + 's'] = c + '_s'; // 기절(✕✕) 그림
 });
-for (var si = 1; si <= 4; si++) LIST['santa' + si] = 'santa_' + si + '.png'; // 산타 선생님
-LIST.santas = 'santa_s.png';
-LIST.star = 'star.png'; // 트리 꼭대기 별
-for (var oi = 1; oi <= 6; oi++) LIST['orn' + oi] = 'orn_' + oi + '.png'; // 오너먼트 그림(ORN_TYPES 순서)
+for (var si = 1; si <= 4; si++) LIST['santa' + si] = 'santa_' + si; // 산타 선생님
+LIST.santas = 'santa_s';
+LIST.star = 'star'; // 트리 꼭대기 별
+for (var oi = 1; oi <= 6; oi++) LIST['orn' + oi] = 'orn_' + oi; // 오너먼트 그림(ORN_TYPES 순서)
 function loadAll(cb) {
   var keys = Object.keys(LIST), left = keys.length;
   keys.forEach(function (k) {
     var im = new Image();
     if (/^https?:/.test(BASE)) im.crossOrigin = 'anonymous'; // 사진 찍기(캔버스 저장)가 되게
-    im.onload = im.onerror = function () { if (!im.naturalWidth) im = null; IMG[k] = im; if (--left === 0) cb(); };
-    im.src = LIST[k].indexOf('../') === 0 ? LIST[k] : BASE + LIST[k];
+    im.onload = im.onerror = function () {
+      if (!im.naturalWidth && !im.png) { im.png = true; im.src = BASE + LIST[k] + '.png'; return; } // 한 번만 .png로 다시
+      if (!im.naturalWidth) im = null; else if (im.png) EXT = '.png';
+      IMG[k] = im; if (--left === 0) cb();
+    };
+    im.src = BASE + LIST[k] + EXT;
   });
 }
 
@@ -2628,7 +2633,7 @@ function openWrite() {
   $('wFriends').innerHTML = list.map(function (s) {
     var l = letterTo(s.no), st = !l ? '' : l.status === '보류' ? '⚠️ 고쳐 주세요' : !l.hung ? '🎄 아직 안 걸었어요' : '✉️ 보냈어요';
     return '<button class="wf' + (s.no === tgt ? ' target' : '') + '" data-no="' + s.no + '">' + (s.no === tgt ? '<span class="tag2">🎅 내가 산타!</span>' : '') +
-      (s.kind ? '<img src="' + BASE + s.kind + '_1.png" alt="">' : '<span style="font-size:38px;line-height:54px">🎁</span>') +
+      (s.kind ? '<img src="' + BASE + s.kind + '_1' + EXT + '" alt="">' : '<span style="font-size:38px;line-height:54px">🎁</span>') +
       '<span class="no">' + s.no + '번</span><span class="nk">' + (s.nick ? esc(s.nick) : '닉네임 정하는 중') + '</span>' +
       (st ? '<span class="st">' + st + '</span>' : '') + '</button>';
   }).join('') || '<p class="wnote">아직 닉네임을 정한 친구가 없어요.</p>';
@@ -3325,8 +3330,8 @@ function openLetter(o, sx, sy) {
     document.getElementById('lTag').textContent = me.no + '번 ' + me.nick + '에게';
     var peek = document.getElementById('lPeek');
     peek.onerror = function () { peek.style.visibility = 'hidden'; }; peek.style.visibility = '';
-    peek.src = BASE + 'peek_' + (o.santa ? 'santa' : (o.fromKind || 'snowman')) + '.png';
-    document.getElementById('lTree').src = BASE + 'tree.png';
+    peek.src = BASE + 'peek_' + (o.santa ? 'santa' : (o.fromKind || 'snowman')) + EXT;
+    document.getElementById('lTree').src = BASE + 'tree' + EXT;
     document.getElementById('lText').textContent = o.letter;
     // 배정된 산타의 편지만 이름을 숨기고, 나머지는 번호·닉네임을 보여 준다
     document.getElementById('lSign').textContent = o.santa ? '너의 산타가' : o.fromNo + '번 ' + withJosa(o.fromNick);
@@ -3667,7 +3672,7 @@ function reroll() {
 $('rerollBtn').onclick = function () { var b = this; b.classList.remove('spin'); void b.offsetWidth; b.classList.add('spin'); reroll(); };
 function renderKinds(boxId, sel, onPick) {
   var box = $(boxId);
-  box.innerHTML = KINDS.map(function (k) { return '<button data-k="' + k + '" class="' + (k === sel ? 'sel' : '') + '"><img src="' + BASE + k + '_1.png" alt=""></button>'; }).join('');
+  box.innerHTML = KINDS.map(function (k) { return '<button data-k="' + k + '" class="' + (k === sel ? 'sel' : '') + '"><img src="' + BASE + k + '_1' + EXT + '" alt=""></button>'; }).join('');
   box.onclick = function (e) {
     var b = e.target.closest('[data-k]'); if (!b) return;
     Array.prototype.forEach.call(box.children, function (x) { x.classList.toggle('sel', x === b); });
@@ -3988,7 +3993,7 @@ function renderClassPanel(c) {
   h += '<details id="stuList"' + (stuOpen ? ' open' : '') + '><summary class="jua" style="cursor:pointer;font-size:18px;margin-bottom:8px">👥 학생 목록 (번호 · 비밀번호 · 닉네임)</summary>' +
     '<div style="overflow:auto"><table><tr><th>번호</th><th>비밀번호</th><th>닉네임</th><th>산타 대상</th><th>산타 편지</th><th>보낸/받은</th><th></th></tr>' +
     st.map(function (s) {
-      return '<tr><td>' + s.no + '</td><td>' + (s.pinSet ? '정함 ✅' : '<span class="muted">아직</span>') + '</td><td>' + (s.kind && s.nick ? '<img class="kind-mini" src="' + BASE + s.kind + '_1.png" alt=""> ' : '') + (s.nick ? esc(s.nick) : '<span class="muted">아직</span>') + '</td>' +
+      return '<tr><td>' + s.no + '</td><td>' + (s.pinSet ? '정함 ✅' : '<span class="muted">아직</span>') + '</td><td>' + (s.kind && s.nick ? '<img class="kind-mini" src="' + BASE + s.kind + '_1' + EXT + '" alt=""> ' : '') + (s.nick ? esc(s.nick) : '<span class="muted">아직</span>') + '</td>' +
         '<td>' + (s.santaFor ? s.santaFor + '번' : '-') + '</td><td>' + (s.santaFor ? (s.wroteSanta ? '✅' : '❌') : '-') + '</td>' +
         '<td>' + s.sent + ' / ' + s.received + '</td>' +
         '<td>' + (s.pinSet ? '<button class="small gray" data-pinreset="' + s.no + '">비밀번호 초기화</button> ' : '') + (s.nick ? '<button class="small gray" data-reset="' + s.no + '">닉네임 초기화</button>' : '') + '</td></tr>';

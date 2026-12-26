@@ -366,3 +366,5 @@ p, li { text-wrap: pretty; }
 .ask-btns button:focus-visible { outline: 3px solid #f5c542; outline-offset: 2px; }
 /* 입장·선생님 화면에서는 토스트를 아래쪽에 (제목을 가리지 않게) */
 body:not(.game-mode) #toast { top: auto; bottom: 26px; max-width: 90vw; text-align: center; box-shadow: 0 8px 20px rgba(0,0,0,.3); }
+/* 만든 사람 */
+.made{margin:14px 0 0;text-align:center;font-size:12px;line-height:1.6;color:#c7d2fe;opacity:.85}
