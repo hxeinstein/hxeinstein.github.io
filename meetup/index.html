@@ -254,13 +254,13 @@ function newView(){
 }
 function bindNew(){
   var len=function(){return Math.round((Date.parse(form.to)-Date.parse(form.from))/DAY)+1};
-  function show(){el('nc').textContent=codeNow();var n=len();el('nd').textContent=n>0&&n<=93?'모두 '+n+'일 (최대 3개월)':'기간은 3개월까지 고를 수 있어요.'}
+  function show(){el('nc').textContent=codeNow();var n=len();el('nd').textContent=n>0&&n<=184?'모두 '+n+'일 (최대 6개월)':'기간은 6개월까지 고를 수 있어요.'}
   show();
   el('nt').oninput=function(){form.title=this.value};el('ns').oninput=function(){form.size=this.value};
   el('na').onchange=function(){
     if(!this.value)return this.value=form.from;
     form.from=this.value;var n=len();
-    if(n<1||n>93){form.to=iso(Date.parse(form.from)+30*DAY);if(form.to>this.max)form.to=this.max;el('nb').value=form.to}
+    if(n<1||n>184){form.to=iso(Date.parse(form.from)+30*DAY);if(form.to>this.max)form.to=this.max;el('nb').value=form.to}
     show();
   };
   el('nb').onchange=function(){if(!this.value)return this.value=form.to;form.to=this.value;show()};
