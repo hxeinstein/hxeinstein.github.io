@@ -110,7 +110,7 @@ footer{margin-top:20px;text-align:center;font-size:14px;color:#0b2f52}
 (function(){
 var N=59, S=N*2, MEAL=['점심','저녁'], DOW='일월화수목금토', HOL={0:'새해',36:'설 연휴',37:'설날',38:'설 연휴',39:'대체휴일'};
 var MARK={O:'○',T:'△',X:'✕'}, WORD={O:'가능',T:'애매함',X:'불가능'};
-var data=null, view='home', me='', mine=null, dirty=false, demo=false, real=null;
+var data=null, view='home', me='', mine=null, dirty=false;
 var app=el('app'), dlg=el('dlg');
 var k=new Date(Date.now()+9*36e5), today=Math.floor((Date.UTC(k.getUTCFullYear(),k.getUTCMonth(),k.getUTCDate())-Date.UTC(2027,0,1))/864e5);
 function el(i){return document.getElementById(i)}
@@ -136,7 +136,6 @@ function tally(n){var r={O:[],T:[],X:[]};data.people.forEach(function(p){r[p.mar
 function draw(){
   var h='';
   if(view!='home')h+='<nav class="tabs"><button id="tMe" aria-pressed="'+(view=='me')+'">내 날짜</button><button id="tAll" aria-pressed="'+(view=='all')+'">한눈에 보기</button></nav>';
-  if(demo)h+='<section class="paper" style="padding:12px 16px;margin-bottom:16px"><b>예시 화면이에요.</b> 진짜 답이 아니에요. <button class="link" id="endDemo">예시 끝내기</button></section>';
   if(data.fixed>=0)h+='<section class="paper fixed" style="margin-bottom:16px">우리 이날 만나요!<b class="big">'+slot(data.fixed)+'</b><button class="btn" id="copyFix">카톡 문구 복사</button></section>';
   h+=view=='home'?home():view=='me'?meView():allView();
   app.innerHTML=h; bind();
@@ -148,7 +147,7 @@ function home(){
   '<form id="go"><label class="f" for="nm">내 이름 (별명도 좋아요)</label><input type="text" id="nm" maxlength="10" autocomplete="off" value="'+esc(me||store())+'"><p class="err" id="nmErr" role="alert"></p><button class="btn main wide">내 날짜 고르기</button></form>'+
   '<button class="btn wide" id="see">한눈에 보기</button>'+
   '<hr class="dots"><p>'+data.size+'명 중 '+data.people.length+'명이 답했어요</p>'+(c?'<div class="chips">'+c+'</div><p class="note" style="margin-top:8px">내 이름을 누르면 고칠 수 있어요.</p>':'')+
-  (demo?'':'<button class="link" id="demo">예시로 체험하기</button>')+'</section>';
+  '</section>';
 }
 function months(cell){
   var h='';[[1,0,31],[2,31,28]].forEach(function(m){
@@ -186,7 +185,7 @@ function allView(){
   h+='<div class="row"><button class="btn" id="re">새로고침</button><button class="btn" id="share">초대 문구 복사</button></div></section>';
   h+='<section class="paper"><h2>겹침 달력</h2><p class="note">진할수록 많이 가능해요. 누르면 이름이 보여요.</p>'+months(function(i){
     return'<button class="day res'+cls(i)+'" data-d="'+i+'"><span class="n">'+d(i).d+'</span>'+hol(i)+[0,1].map(function(m){var n=i*2+m,t=tally(n);return'<span class="s l'+lv(t.can)+(n==data.fixed?' pick':'')+'"><small>'+MEAL[m]+'</small><b>'+t.can+'/'+data.size+'</b></span>'}).join('')+'</button>'})+'</section>';
-  if(!demo)h+='<p style="text-align:center;margin-top:12px"><button class="link" id="clr">모임 주인: 모두 지우기</button></p>';
+  h+='<p style="text-align:center;margin-top:12px"><button class="link" id="clr">모임 주인: 모두 지우기</button></p>';
   return h;
 }
 function open(n){
@@ -211,7 +210,7 @@ function detail(i){
   var left=data.size-data.people.length,f=function(a){return a.length?esc(a.join(', ')):'-'};
   ask('<h2>'+name(i)+(i in HOL?' '+HOL[i]:'')+'</h2>'+[0,1].map(function(m){var n=i*2+m,t=tally(n);
     return'<div class="meal"><p><b>'+MEAL[m]+'</b> '+t.can+'/'+data.size+'</p><dl class="who"><dt>○ 가능</dt><dd>'+f(t.O)+'</dd><dt>△ 애매함</dt><dd>'+f(t.T)+'</dd><dt>✕ 불가능</dt><dd>'+f(t.X)+'</dd></dl>'+
-    (demo||i<today?'':'<button class="btn fixb" data-f="'+n+'">'+(n==data.fixed?'확정 취소':MEAL[m]+'으로 확정')+'</button>')+'</div>'}).join('')+
+    (i<today?'':'<button class="btn fixb" data-f="'+n+'">'+(n==data.fixed?'확정 취소':MEAL[m]+'으로 확정')+'</button>')+'</div>'}).join('')+
   (left>0?'<p class="note">아직 답 없음 '+left+'명</p>':'')+'<div class="row"><button class="btn" id="x">닫기</button></div>');
   on('x',function(){dlg.close()});
   dlg.querySelectorAll('[data-f]').forEach(function(b){b.onclick=function(){var n=+b.dataset.f,c=n==data.fixed;
@@ -228,10 +227,8 @@ function bind(){
   on('tMe',function(){if(view=='me')return;if(me&&(mine||person(me)))open(me);else{view='home';draw()}});
   on('tAll',function(){leave(function(){view='all';draw()})});
   on('see',function(){view='all';draw();scrollTo(0,0)});
-  on('demo',function(){real=data;demo=true;data=example();view='all';draw();scrollTo(0,0)});
-  on('endDemo',function(){demo=false;data=real;me='';mine=null;dirty=false;view='home';draw()});
   on('copyFix',function(){copy(data.title+'\n약속 날짜 정해졌어! '+slot(data.fixed)+'에 만나자.')});
-  on('share',function(){copy(invite())});on('re',function(){demo?toast('예시 화면이에요'):reload()});
+  on('share',function(){copy(invite())});on('re',function(){reload()});
   on('clr',function(){pw('모든 답을 지울까요? 되돌릴 수 없어요.','모두 지우기','clearAll',function(p){return[p]},function(){me='';mine=null;view='home';draw();toast('모두 지웠어요')})});
   var g=el('go');if(g)g.onsubmit=function(e){e.preventDefault();var n=el('nm').value.trim().replace(/\s+/g,' ');
     if(!/^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9 ]{1,10}$/.test(n))return el('nmErr').textContent='이름을 한글·영어·숫자로 10자까지 적어 주세요.';
@@ -243,7 +240,7 @@ function bind(){
   count();
   wire(el('pick'));
   Object.keys(BULK).forEach(function(k){on(k,function(){var f=BULK[k][1],o=allX(f);for(var n=0;n<S;n++)if(f(n))mine[n]=o?'O':'X';again()})});
-  on('save',function(){var b=el('save');if(demo)return toast('예시라서 저장하지 않아요');busy(b,'저장 중');
+  on('save',function(){var b=el('save');busy(b,'저장 중');
     call('saveAnswer',[me,mine.join('')],function(r){data=r;dirty=false;store(me);view='all';draw();scrollTo(0,0);toast('저장했어요. 고마워요!')},function(m){free(b);toast(m)})});
 }
 function again(){dirty=true;var y=scrollY;draw();scrollTo(0,y)}
@@ -298,13 +295,7 @@ document.addEventListener('pointermove',function(e){
 });
 document.addEventListener('pointerup',stop);
 document.addEventListener('pointercancel',stop);
-function example(){
-  var f=function(n,g){var s='';for(var i=0;i<S;i++)s+=g(i>>1,d(i>>1).w,i%2);return{name:n,marks:s,at:''}};
-  return{title:data.title,size:5,hasPw:false,fixed:-1,people:[
-    f('토끼',function(i,w,m){return i%9==4||(!m&&!off(i))?'X':'O'}),f('참새',function(i,w,m){return w==0?'X':w==3?'T':'O'}),
-    f('고래',function(i,w,m){return off(i)?(i>35&&i<40?'X':'O'):m&&w==5?'T':'X'}),f('다람쥐',function(i,w,m){return i>10&&i<17?'X':i%8==5?'T':'O'})]};
-}
-window.addEventListener('beforeunload',function(e){if(dirty&&!demo)e.preventDefault()});
+window.addEventListener('beforeunload',function(e){if(dirty)e.preventDefault()});
 function start(){if(!key){app.innerHTML='<section class="paper"><h1>우리 언제 볼까?</h1><p style="text-align:center;margin-top:12px">단톡방에 있는 링크로 들어와 주세요.<br>링크 끝까지 모두 있어야 열려요.</p></section>';return}call('getData',[],function(r){data=r;draw()},function(m){app.innerHTML='<section class="paper"><h2>불러오지 못했어요</h2><p>'+esc(m)+'</p><button class="btn main wide" id="again">다시 해 보기</button></section>';on('again',start)})}
 window.addEventListener('hashchange',function(){location.reload()});
 start();
