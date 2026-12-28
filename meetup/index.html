@@ -392,6 +392,9 @@ function pw(t,label,fn,args,done){
 }
 var DRESS=['잠옷 위에 왕관','무릎 나온 공주 드레스','수면양말에 유리구두 느낌으로','커튼 뜯어 만든 듯한 망토','머리에 리본 최소 3개','김장 조끼 로열 에디션','핑크 하나 이상 (고무장갑 인정)','10년 전 옷장에서 제일 자신 있던 옷','왕관 없으면 머리띠, 머리띠 없으면 당당함','공항 패션인 척하는 동네 패션','반짝이는 것 하나 (이마 광채 인정)','왕실 행사용 롱패딩'];
 var BRING=['가벼운 마음과 무거운 지갑','텅 빈 위장 2개 (밥 배, 디저트 배)','백마 (없으면 버스 카드)','3시간 치 수다거리','사진 100장 찍혀도 안 지치는 얼굴 근육','늦으면 바칠 그럴듯한 핑계 1개','공주다운 손 흔들기 연습 5회','왕실에 보고할 최신 근황','내일의 나에게 미리 쓰는 사과문','리액션용 박수 두 손','집에 안 가겠다는 굳은 의지','다이어트는 내일부터라는 믿음'];
+// '기본' 초대 문구용 (공주 얘기 없이)
+var DRESS2=['집 앞 편의점 가는 척 풀세팅','목 늘어난 티에 명품 표정','10년 전 옷장에서 제일 자신 있던 옷','무릎 나온 바지 (많이 나올수록 우대)','양말 짝짝이 필수','공항 패션인 척하는 동네 패션','등산 안 가는 등산복','소개팅 나가는 줄 알았던 옷','체육대회 반티','고무줄 바지 (이유는 먹어 보면 앎)','누가 봐도 어제 산 옷','엄마가 골라 준 것 같은 옷','형광색 하나 이상 (서로 찾기 쉽게)','김장 조끼 스페셜 에디션','상의는 회사원, 하의는 백수'];
+var BRING2=['텅 빈 위장 2개 (밥 배, 디저트 배)','가벼운 마음과 무거운 지갑','3시간 치 수다거리','늦으면 바칠 그럴듯한 핑계 1개','사진 100장 찍혀도 안 지치는 얼굴 근육','리액션용 박수 두 손','집에 안 가겠다는 굳은 의지','다이어트는 내일부터라는 믿음','내일의 나에게 미리 쓰는 사과문','보조배터리 (폰 말고 내 체력용)','흑역사 하나씩 (서로 비밀 보장 안 됨)','출발했다고 말할 때 진짜 출발한 몸','안 웃겨도 웃어 주는 마음','메뉴 고를 때 아무거나 금지 서약서','계산할 때 신발 끈 안 묶을 용기'];
 var lastDress,lastBring;
 function pick(a,not){var v;do v=a[Math.floor(Math.random()*a.length)];while(v===not);return v}
 function share(){copy('['+data.title+'] 언제 볼까?\n불가능한 때만 눌러 줘! 1분이면 끝나.\n코드: '+data.code+'\n'+location.origin+location.pathname+'#'+data.key)}
@@ -401,9 +404,10 @@ function invite(){
   if(n<0)return share();
   var eat=data.fixed>=0&&menu()?'\n* 메뉴: '+menu():'';
   var who=data.people.map(function(p){return p.name}).join(', ');
-  if(data.style!='공주')return copy('['+data.title+'] '+(data.fixed>=0?'날짜가 정해졌어요!':'이날 어때요?')+'\n\n* 일시: '+slot(n)+'\n* 함께: '+who+eat+(data.fixed>=0?'\n\n늦지 말고 만나요!':''));
-  lastDress=pick(DRESS,lastDress);lastBring=pick(BRING,lastBring);
-  copy(who+' 공주님들께,\n우리 공주 파티에 정중히 초대합니다!\n함께 웃고, 춤추고, 달콤한 디저트를 나누며 동화 같은 하루를 만들어요.\n\n* 일시: '+slot(n)+eat+'\n* 드레스코드: '+lastDress+'\n* 준비물: '+lastBring);
+  var pr=data.style=='공주';lastDress=pick(pr?DRESS:DRESS2,lastDress);lastBring=pick(pr?BRING:BRING2,lastBring);
+  var fun='\n* 드레스코드: '+lastDress+'\n* 준비물: '+lastBring;
+  if(!pr)return copy('['+data.title+'] '+(data.fixed>=0?'날짜가 정해졌어요!':'이날 어때요?')+'\n\n* 일시: '+slot(n)+'\n* 함께: '+who+eat+fun+(data.fixed>=0?'\n\n늦지 말고 만나요!':''));
+  copy(who+' 공주님들께,\n우리 공주 파티에 정중히 초대합니다!\n함께 웃고, 춤추고, 달콤한 디저트를 나누며 동화 같은 하루를 만들어요.\n\n* 일시: '+slot(n)+eat+fun);
 }
 // 달력: 화살표로 달 넘기기
 function pager(){
