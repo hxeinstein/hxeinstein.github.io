@@ -36,6 +36,7 @@ input[type=text],input[type=password]{width:100%;height:52px;border:3px solid va
 .btn:disabled{opacity:.6;cursor:wait}
 .tabs{display:flex;gap:8px;margin-bottom:14px}
 .tabs button{flex:1;min-height:48px;border:3px solid var(--line);border-radius:14px;background:#d8efff}
+.tabs .hm{flex:0 0 62px}
 .tabs button[aria-pressed=true]{background:var(--yellow)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chip{min-height:44px;padding:4px 14px;border:2.5px solid var(--line);border-radius:99px;background:#fff}
@@ -67,14 +68,13 @@ button.day{color:inherit}
 .recs li:last-child button{border:0}
 .recs .d{font-size:21px;white-space:nowrap}
 .recs .c{border:2.5px solid var(--line);border-radius:99px;padding:2px 11px;background:var(--mint);white-space:nowrap}
-.pager{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -5px}
-.pager::-webkit-scrollbar{display:none}
-.pager .month{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;margin:0;padding:4px 5px 6px}
+.pager .month{margin:0}
 .pager h3{display:none}
-.mnav{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
-.mnav b{font-weight:400;font-size:24px}
-.mnav button{width:52px;height:46px;border:3px solid var(--line);border-radius:14px;background:#d8efff;font-size:20px}
-.mnav button:disabled{opacity:.3;cursor:default}
+.mnav{display:flex;align-items:center;margin:8px 0 4px -10px}
+.mnav b{font-weight:400;font-size:24px;min-width:56px;text-align:center}
+.mnav button{display:grid;place-items:center;width:48px;height:48px;border:0;background:none;color:inherit}
+.mnav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.mnav button:disabled{opacity:.22;cursor:default}
 .fixed{background:var(--yellow);text-align:center}
 .fixed .big{font:400 32px/1.35 Jua,sans-serif;display:block}
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:4px solid var(--line);padding:10px 14px calc(12px + env(safe-area-inset-bottom));z-index:5}
@@ -143,10 +143,12 @@ function tally(n){var r={O:[],T:[],X:[]};data.people.forEach(function(p){r[p.mar
 
 function draw(){
   var h='';
-  if(view!='home')h+='<nav class="tabs"><button id="tMe" aria-pressed="'+(view=='me')+'">내 날짜</button><button id="tAll" aria-pressed="'+(view=='all')+'">한눈에 보기</button></nav>';
+  if(view!='home')h+='<nav class="tabs"><button id="tHome" class="hm">홈</button><button id="tMe" aria-pressed="'+(view=='me')+'">내 날짜</button><button id="tAll" aria-pressed="'+(view=='all')+'">한눈에 보기</button></nav>';
   if(data.fixed>=0)h+='<section class="paper fixed" style="margin-bottom:16px">우리 이날 만나요!<b class="big">'+slot(data.fixed)+'</b><button class="btn" id="copyFix">카톡 문구 복사</button></section>';
   h+=view=='home'?home():view=='me'?meView():allView();
   app.innerHTML=h; bind();
+  // 휴대폰 뒤로 가기로 홈에 돌아올 수 있게 자리를 하나 만든다
+  if(view!='home'&&history.state!='sub')history.pushState('sub','');
 }
 function title(){return data.title.split(' ').map(function(w){return'<span>'+esc(w)+'</span>'}).join(' ')}
 function home(){
@@ -176,8 +178,8 @@ var BULK={
 };
 function allX(f){for(var n=Math.max(0,today*2);n<S;n++)if(f(n)&&mine[n]!='X')return false;return true}
 function meView(){
-  return'<section class="paper"><h2>'+esc(me)+', 불가능한 때만 눌러요</h2><div class="legend"><span><b class="O">○</b>가능</span><span><b class="X">✕</b>불가능</span><span><b class="T">△</b>애매함</span></div><p class="note" style="margin-top:8px">누를 때마다 ○ → ✕ → △로 바뀌어요.<br><b>날짜</b>를 누르면 점심·저녁이 함께 바뀌어요.<br>옆으로 밀면 여러 날을 한 번에 골라요. 아래로 고를 땐 꾹 누른 뒤 밀어요.</p>'+
-  '<p style="margin-top:14px">한 번에 ✕로 바꾸기</p><div class="chips" style="margin-top:6px">'+Object.keys(BULK).map(function(k){return'<button class="chip" id="'+k+'" aria-pressed="'+allX(BULK[k][1])+'">'+BULK[k][0]+'</button>'}).join('')+'</div>'+
+  return'<section class="paper"><h2>'+esc(me)+', 불가능한 때만 눌러요</h2><div class="legend"><span><b class="O">○</b>가능</span><span><b class="X">✕</b>불가능</span><span><b class="T">△</b>애매함</span></div><p class="note" style="margin-top:8px">누를 때마다 ○ → ✕ → △로 바뀜<br><b>날짜</b>를 누르면 점심·저녁이 함께 바뀜<br>드래그하면 여러 날짜 선택 가능</p>'+
+  '<p style="margin-top:14px">일괄선택</p><div class="chips" style="margin-top:6px">'+Object.keys(BULK).map(function(k){return'<button class="chip" id="'+k+'" aria-pressed="'+allX(BULK[k][1])+'">'+BULK[k][0]+'</button>'}).join('')+'</div>'+
   '<div class="pickable" id="pick">'+months(meCell)+'</div></section><div class="bar"><div><span id="cnt"></span><button class="btn main" id="save">저장하기</button></div></div>';
 }
 function count(){var x=0,t=0;for(var n=0;n<S;n++){if(mine[n]=='X')x++;if(mine[n]=='T')t++}el('cnt').textContent='불가능 '+x+(t?' · 애매함 '+t:'')}
@@ -191,7 +193,7 @@ function allView(){
   if(!n)h+='<p style="margin-top:14px">아직 답한 친구가 없어요. 링크를 단톡방에 보내 주세요.</p>';
   else h+='<ol class="recs">'+rank().map(function(r){return'<li><button data-d="'+(r.i>>1)+'"><span class="d">'+slot(r.i)+'</span><span class="c">'+r.t.can+'/'+data.size+'</span></button></li>'}).join('')+'</ol>';
   h+='<div class="row"><button class="btn" id="re">새로고침</button><button class="btn" id="share">초대 문구 복사</button></div></section>';
-  h+='<section class="paper"><h2>겹침 달력</h2><p class="note">진할수록 많이 가능해요. 누르면 이름이 보여요.</p><div class="mnav"><button id="mPrev" aria-label="이전 달">◀</button><b id="mName" aria-live="polite"></b><button id="mNext" aria-label="다음 달">▶</button></div><div class="pager" id="pager">'+months(function(i){
+  h+='<section class="paper"><h2>겹침 달력</h2><p class="note">진할수록 많이 가능해요. 누르면 이름이 보여요.</p><div class="mnav"><button id="mPrev" aria-label="이전 달"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button><b id="mName" aria-live="polite"></b><button id="mNext" aria-label="다음 달"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button></div><div class="pager" id="pager">'+months(function(i){
     return'<button class="day res'+cls(i)+'" data-d="'+i+'"><span class="n">'+d(i).d+'</span>'+hol(i)+[0,1].map(function(m){var n=i*2+m,t=tally(n);return'<span class="s l'+lv(t.can)+(n==data.fixed?' pick':'')+'"><small>'+MEAL[m]+'</small><b>'+t.can+'/'+data.size+'</b></span>'}).join('')+'</button>'})+'</div></section>';
   h+='<p style="text-align:center;margin-top:12px"><button class="link" id="clr">모임 주인: 모두 지우기</button></p>';
   return h;
@@ -200,6 +202,13 @@ function open(n){
   var p=person(n);me=n;mine=(p?p.marks:Array(S+1).join('O')).split('');dirty=false;view='me';draw();scrollTo(0,0);
   if(p)toast('전에 저장한 날짜를 불러왔어요');
 }
+function goHome(){me='';mine=null;dirty=false;view='home';draw();scrollTo(0,0);if(history.state=='sub')history.back()}
+window.addEventListener('popstate',function(){
+  if(!data||view=='home')return;
+  if(dlg.open)dlg.close();
+  if(view=='me'&&dirty)history.pushState('sub','');
+  leave(goHome);
+});
 function leave(f){
   if(view!='me'||!dirty)return f();
   ask('<h2>아직 저장하지 않았어요</h2><p>그냥 나가면 방금 고른 날짜가 사라져요.</p><div class="row"><button class="btn" id="out">그냥 나가기</button><button class="btn main" id="stay">계속 고르기</button></div>');
@@ -231,19 +240,20 @@ function pw(t,label,fn,args,done){
   el('pf').onsubmit=function(e){e.preventDefault();var b=el('ok');if(b.disabled)return;busy(b,'확인 중');call(fn,args(el('pw').value),function(r){data=r;dlg.close();draw();done()},function(m){free(b);el('pe').textContent=m})};
 }
 function invite(){return data.title+'\n1월·2월 중에 불가능한 때만 눌러 줘! 1분이면 끝나.\n'+location.href}
-// 겹침 달력: 옆으로 밀거나 화살표로 달 넘기기
+// 겹침 달력: 화살표로 달 넘기기
 function pager(){
   var p=el('pager');if(!p)return;
   if(mon===null)mon=today>30?1:0;
-  function show(){el('mName').textContent=mon+1+'월';el('mPrev').disabled=mon==0;el('mNext').disabled=mon==1}
-  function go(m){p.scrollTo({left:m*p.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
-  p.scrollLeft=mon*p.clientWidth;show();
-  p.onscroll=function(){var m=Math.round(p.scrollLeft/p.clientWidth);if(m!=mon){mon=m;show()}};
-  on('mPrev',function(){go(0)});on('mNext',function(){go(1)});
+  function show(m){
+    mon=m;[].forEach.call(p.children,function(c,k){c.hidden=k!=m});
+    el('mName').textContent=m+1+'월';el('mPrev').disabled=m==0;el('mNext').disabled=m==1;
+  }
+  show(mon);on('mPrev',function(){show(0)});on('mNext',function(){show(1)});
 }
 function bind(){
   pager();
-  on('tMe',function(){if(view=='me')return;if(me&&(mine||person(me)))open(me);else{view='home';draw()}});
+  on('tHome',function(){leave(goHome)});
+  on('tMe',function(){if(view=='me')return;var n=me||store();if(n&&person(n))open(n);else goHome()});
   on('tAll',function(){leave(function(){view='all';draw()})});
   on('see',function(){view='all';draw();scrollTo(0,0)});
   on('copyFix',function(){copy(data.title+'\n약속 날짜 정해졌어! '+slot(data.fixed)+'에 만나자.')});
@@ -253,7 +263,11 @@ function bind(){
     if(!/^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9 ]{1,10}$/.test(n))return el('nmErr').textContent='이름을 한글·영어·숫자로 10자까지 적어 주세요.';
     if(!person(n)&&data.people.length>=data.size)return el('nmErr').textContent='벌써 '+data.size+'명이 답했어요. 고치려면 아래에서 내 이름을 눌러 주세요.';
     open(n)};
-  app.querySelectorAll('[data-n]').forEach(function(b){b.onclick=function(){open(b.dataset.n)}});
+  app.querySelectorAll('[data-n]').forEach(function(b){b.onclick=function(){
+    var n=b.dataset.n;if(n===store())return open(n);
+    ask('<h2>'+esc(n)+' 본인이 맞나요?</h2><p>맞으면 저장한 답을 고칠 수 있어요.</p><div class="row"><button class="btn" id="x">아니요</button><button class="btn main" id="yes">네, 고칠래요</button></div>');
+    on('x',function(){dlg.close()});on('yes',function(){dlg.close();open(n)});
+  }});
   app.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){detail(+b.dataset.d)}});
   if(view!='me')return;
   count();
