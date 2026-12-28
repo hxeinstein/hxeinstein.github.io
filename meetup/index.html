@@ -53,6 +53,8 @@ button.day{color:inherit}
 .day .h{display:block;height:12px;font-size:10px;color:var(--red);white-space:nowrap}
 .day.sun .n,.day.hol .n{color:var(--red)}.day.sat .n{color:var(--blue)}
 .day.past{opacity:.35}
+.dh{display:block;width:100%;min-height:36px;padding:3px 0 0;border:0;border-radius:7px;background:#e6f2ff;line-height:1.1}
+.pickable{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .s{display:block;width:100%;height:42px;padding:3px 0 0;border:0;border-radius:7px;line-height:1.15}
 .s small{display:block;font-size:11px}
 .s b{display:block;font-weight:400;font-size:19px}
@@ -158,7 +160,7 @@ function months(cell){
 }
 function cls(i){var w=d(i).w;return(w==0?' sun':w==6?' sat':'')+(i in HOL?' hol':'')+(i<today?' past':'')}
 function hol(i){return'<span class="h">'+(HOL[i]||'')+'</span>'}
-function meCell(i){return'<div class="day'+cls(i)+'"><span class="n">'+d(i).d+'</span>'+hol(i)+[0,1].map(function(m){var n=i*2+m,c=mine[n];return'<button class="s '+c+'" data-i="'+n+'"'+(i<today?' disabled':'')+' aria-label="'+slot(n)+' '+WORD[c]+'"><small>'+MEAL[m]+'</small><b>'+MARK[c]+'</b></button>'}).join('')+'</div>'}
+function meCell(i){return'<div class="day'+cls(i)+'"><button class="dh" data-h="'+i+'"'+(i<today?' disabled':'')+' aria-label="'+name(i)+' 점심·저녁 함께 바꾸기"><span class="n">'+d(i).d+'</span>'+hol(i)+'</button>'+[0,1].map(function(m){var n=i*2+m,c=mine[n];return'<button class="s '+c+'" data-i="'+n+'"'+(i<today?' disabled':'')+' aria-label="'+slot(n)+' '+WORD[c]+'"><small>'+MEAL[m]+'</small><b>'+MARK[c]+'</b></button>'}).join('')+'</div>'}
 // 한 번에 바꾸기: 평일은 월~금 가운데 공휴일이 아닌 날
 var BULK={
   b1:['평일 점심',function(n){return!off(n>>1)&&n%2==0}],
@@ -167,9 +169,9 @@ var BULK={
 };
 function allX(f){for(var n=Math.max(0,today*2);n<S;n++)if(f(n)&&mine[n]!='X')return false;return true}
 function meView(){
-  return'<section class="paper"><h2>'+esc(me)+', 불가능한 때만 눌러요</h2><div class="legend"><span><b class="O">○</b>가능</span><span><b class="X">✕</b>불가능</span><span><b class="T">△</b>애매함</span></div><p class="note" style="margin-top:8px">누를 때마다 ○ → ✕ → △로 바뀌어요.</p>'+
+  return'<section class="paper"><h2>'+esc(me)+', 불가능한 때만 눌러요</h2><div class="legend"><span><b class="O">○</b>가능</span><span><b class="X">✕</b>불가능</span><span><b class="T">△</b>애매함</span></div><p class="note" style="margin-top:8px">누를 때마다 ○ → ✕ → △로 바뀌어요.<br><b>날짜</b>를 누르면 점심·저녁이 함께 바뀌어요.<br>옆으로 밀면 여러 날을 한 번에 골라요. 아래로 고를 땐 꾹 누른 뒤 밀어요.</p>'+
   '<p style="margin-top:14px">한 번에 ✕로 바꾸기</p><div class="chips" style="margin-top:6px">'+Object.keys(BULK).map(function(k){return'<button class="chip" id="'+k+'" aria-pressed="'+allX(BULK[k][1])+'">'+BULK[k][0]+'</button>'}).join('')+'</div>'+
-  months(meCell)+'</section><div class="bar"><div><span id="cnt"></span><button class="btn main" id="save">저장하기</button></div></div>';
+  '<div class="pickable" id="pick">'+months(meCell)+'</div></section><div class="bar"><div><span id="cnt"></span><button class="btn main" id="save">저장하기</button></div></div>';
 }
 function count(){var x=0,t=0;for(var n=0;n<S;n++){if(mine[n]=='X')x++;if(mine[n]=='T')t++}el('cnt').textContent='불가능 '+x+(t?' · 애매함 '+t:'')}
 function lv(c){var r=c/data.size;return c==0?0:r>=1?4:r>=.75?3:r>=.5?2:1}
@@ -239,13 +241,63 @@ function bind(){
   app.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){detail(+b.dataset.d)}});
   if(view!='me')return;
   count();
-  app.querySelectorAll('[data-i]').forEach(wire);
+  wire(el('pick'));
   Object.keys(BULK).forEach(function(k){on(k,function(){var f=BULK[k][1],o=allX(f);for(var n=0;n<S;n++)if(f(n))mine[n]=o?'O':'X';again()})});
   on('save',function(){var b=el('save');if(demo)return toast('예시라서 저장하지 않아요');busy(b,'저장 중');
     call('saveAnswer',[me,mine.join('')],function(r){data=r;dirty=false;store(me);view='all';draw();scrollTo(0,0);toast('저장했어요. 고마워요!')},function(m){free(b);toast(m)})});
 }
 function again(){dirty=true;var y=scrollY;draw();scrollTo(0,y)}
-function wire(b){b.onclick=function(){var n=+b.dataset.i,c=mine[n]={O:'X',X:'T',T:'O'}[mine[n]];dirty=true;b.className='s '+c;b.querySelector('b').textContent=MARK[c];b.setAttribute('aria-label',slot(n)+' '+WORD[c]);Object.keys(BULK).forEach(function(k){el(k).setAttribute('aria-pressed',allX(BULK[k][1]))});count()}}
+var NEXT={O:'X',X:'T',T:'O'}, drag=null, skip=false;
+function put(n,c){
+  if(n<today*2||mine[n]==c)return;
+  mine[n]=c;dirty=true;var b=app.querySelector('[data-i="'+n+'"]');
+  b.className='s '+c;b.querySelector('b').textContent=MARK[c];b.setAttribute('aria-label',slot(n)+' '+WORD[c]);
+}
+function marks(){Object.keys(BULK).forEach(function(k){el(k).setAttribute('aria-pressed',allX(BULK[k][1]))});count()}
+// 누른 곳: 날짜면 점심·저녁 둘 다, 점심이나 저녁이면 그 끼니만
+function spot(t){
+  t=t&&t.closest&&t.closest('#pick [data-h],#pick [data-i]');if(!t||t.disabled)return null;
+  return'h'in t.dataset?{day:+t.dataset.h,meals:[0,1]}:{day:t.dataset.i>>1,meals:[t.dataset.i%2]};
+}
+function wire(box){
+  box.onclick=function(e){
+    if(skip&&e.detail)return;
+    var p=spot(e.target);if(!p)return;
+    var a=p.meals.map(function(m){return mine[p.day*2+m]}),c=a.length>1&&a[0]!=a[1]?'X':NEXT[a[0]];
+    p.meals.forEach(function(m){put(p.day*2+m,c)});marks();
+  };
+  box.oncontextmenu=function(e){if(drag&&drag.touch)e.preventDefault()};
+  box.onpointerdown=function(e){
+    skip=false;stop();
+    var p=spot(e.target);if(!p||e.button||!e.isPrimary)return;
+    // ○에서 시작하면 지나간 날을 ✕로, ✕나 △에서 시작하면 ○로 되돌린다
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,p:p,touch:e.pointerType=='touch',on:false,
+      c:p.meals.some(function(m){return mine[p.day*2+m]=='O'})?'X':'O'};
+    if(drag.touch)drag.t=setTimeout(function(){if(drag){begin();if(navigator.vibrate)navigator.vibrate(15)}},350);
+  };
+  box.addEventListener('touchmove',function(e){if(drag&&drag.on&&e.cancelable)e.preventDefault()},{passive:false});
+}
+function paint(i){drag.p.meals.forEach(function(m){put(i*2+m,drag.c)})}
+function begin(){drag.on=true;skip=true;clearTimeout(drag.t);paint(drag.p.day);marks()}
+function stop(){if(drag)clearTimeout(drag.t);drag=null}
+document.addEventListener('pointermove',function(e){
+  if(!drag||e.pointerId!=drag.id)return;
+  if(!drag.on){
+    var dx=Math.abs(e.clientX-drag.x),dy=Math.abs(e.clientY-drag.y);
+    if(dx+dy<10)return;
+    if(drag.touch&&dy>=dx)return stop();
+    begin();
+  }
+  // 빨리 밀어도 빠지는 날이 없게 사이사이를 짚는다
+  var k=Math.ceil(Math.hypot(e.clientX-drag.lx,e.clientY-drag.ly)/12)||1;
+  for(var j=1;j<=k;j++){
+    var t=document.elementFromPoint(drag.lx+(e.clientX-drag.lx)*j/k,drag.ly+(e.clientY-drag.ly)*j/k),day=t&&t.closest('#pick .day');
+    if(day)paint(day.querySelector('[data-i]').dataset.i>>1);
+  }
+  drag.lx=e.clientX;drag.ly=e.clientY;marks();
+});
+document.addEventListener('pointerup',stop);
+document.addEventListener('pointercancel',stop);
 function example(){
   var f=function(n,g){var s='';for(var i=0;i<S;i++)s+=g(i>>1,d(i>>1).w,i%2);return{name:n,marks:s,at:''}};
   return{title:data.title,size:5,hasPw:false,fixed:-1,people:[
