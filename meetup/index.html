@@ -114,6 +114,17 @@ input[type=date]{font-size:16px;padding:0 6px}
 .mine b{display:block;font-weight:400;font-size:20px}.mine span{color:var(--soft);font-size:15px}
 .old b{color:var(--soft)}
 .ctr{text-align:center}
+.fixed .menu{display:block;font-size:22px;margin:2px 0 10px}
+.fixed .btn+.btn{margin-left:8px}
+.kinds .chip{font-size:18px;padding:4px 16px}
+.kinds .chip[aria-pressed=false]{background:#efe8e4;color:#7d6b65;border-color:#b9a7a0;text-decoration:line-through}
+.kinds .chip.hit{background:var(--pink);color:#fff}
+.slotm{margin-top:16px;border:4px solid var(--line);border-radius:18px;background:#fff;text-align:center;padding:14px 8px;min-height:126px;display:flex;flex-direction:column;justify-content:center}
+.slotm small{font-size:18px;color:var(--soft)}
+.slotm b{font-weight:400;font-size:clamp(28px,8.5vw,38px);line-height:1.25}
+.slotm.done{background:var(--yellow)}.slotm.done small{color:var(--ink)}
+.slotm.done b{animation:pop .35s}
+@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.12)}}
 </style>
 </head>
 <body>
@@ -136,6 +147,21 @@ var API='https://script.google.com/macros/s/AKfycbx0HxDzXXMa5fnaCDKE1xzLhH2fgxQr
 // 공휴일 (2026~2036, 대체공휴일 포함). 임시공휴일·선거일은 정해지면 'MMDD이름'으로 더한다.
 var HDAY={"2026":"0101새해|0216설 연휴|0217설날|0218설 연휴|0301삼일절|0302대체휴일|0501노동절|0505어린이날|0524부처님날|0525대체휴일|0606현충일|0717제헌절|0815광복절|0817대체휴일|0924추석연휴|0925추석|0926추석연휴|1003개천절|1005대체휴일|1009한글날|1225성탄절","2027":"0101새해|0206설 연휴|0207설날|0208설 연휴|0209대체휴일|0301삼일절|0501노동절|0503대체휴일|0505어린이날|0513부처님날|0606현충일|0717제헌절|0719대체휴일|0815광복절|0816대체휴일|0914추석연휴|0915추석|0916추석연휴|1003개천절|1004대체휴일|1009한글날|1011대체휴일|1225성탄절|1227대체휴일","2028":"0101새해|0126설 연휴|0127설날|0128설 연휴|0301삼일절|0501노동절|0502부처님날|0505어린이날|0606현충일|0717제헌절|0815광복절|1002추석연휴|1003추석|1004추석연휴|1005대체휴일|1009한글날|1225성탄절","2029":"0101새해|0212설 연휴|0213설날|0214설 연휴|0301삼일절|0501노동절|0505어린이날|0507대체휴일|0520부처님날|0521대체휴일|0606현충일|0717제헌절|0815광복절|0921추석연휴|0922추석|0923추석연휴|0924대체휴일|1003개천절|1009한글날|1225성탄절","2030":"0101새해|0202설 연휴|0203설날|0204설 연휴|0205대체휴일|0301삼일절|0501노동절|0505어린이날|0506대체휴일|0509부처님날|0606현충일|0717제헌절|0815광복절|0911추석연휴|0912추석|0913추석연휴|1003개천절|1009한글날|1225성탄절","2031":"0101새해|0122설 연휴|0123설날|0124설 연휴|0301삼일절|0303대체휴일|0501노동절|0505어린이날|0528부처님날|0606현충일|0717제헌절|0815광복절|0930추석연휴|1001추석|1002추석연휴|1003개천절|1009한글날|1225성탄절","2032":"0101새해|0210설 연휴|0211설날|0212설 연휴|0301삼일절|0501노동절|0503대체휴일|0505어린이날|0516부처님날|0517대체휴일|0606현충일|0717제헌절|0719대체휴일|0815광복절|0816대체휴일|0918추석연휴|0919추석|0920추석연휴|0921대체휴일|1003개천절|1004대체휴일|1009한글날|1011대체휴일|1225성탄절|1227대체휴일","2033":"0101새해|0130설 연휴|0131설날|0201설 연휴|0202대체휴일|0301삼일절|0501노동절|0502대체휴일|0505어린이날|0506부처님날|0606현충일|0717제헌절|0718대체휴일|0815광복절|0907추석연휴|0908추석|0909추석연휴|1003개천절|1009한글날|1010대체휴일|1225성탄절|1226대체휴일","2034":"0101새해|0218설 연휴|0219설날|0220설 연휴|0221대체휴일|0301삼일절|0501노동절|0505어린이날|0525부처님날|0606현충일|0717제헌절|0815광복절|0926추석연휴|0927추석|0928추석연휴|1003개천절|1009한글날|1225성탄절","2035":"0101새해|0207설 연휴|0208설날|0209설 연휴|0301삼일절|0501노동절|0505어린이날|0507대체휴일|0515부처님날|0606현충일|0717제헌절|0815광복절|0915추석연휴|0916추석|0917추석연휴|0918대체휴일|1003개천절|1009한글날|1225성탄절","2036":"0101새해|0127설 연휴|0128설날|0129설 연휴|0130대체휴일|0301삼일절|0303대체휴일|0501노동절|0503부처님날|0505어린이날|0506대체휴일|0606현충일|0717제헌절|0815광복절|1003개천절|1004추석|1005추석연휴|1006대체휴일|1009한글날|1225성탄절"};
 var DAY=864e5, MEAL=['점심','저녁'], DOW='일월화수목금토', MARK={O:'○',T:'△',X:'✕'}, WORD={O:'가능',T:'애매함',X:'불가능'};
+// 메뉴는 배달앱에서 흔히 파는 이름만 직접 적어 둔 목록이다. 여기 없는 이름은 나오지 않는다.
+var FOOD={
+  '치킨':'후라이드치킨 양념치킨 반반치킨 간장치킨 마늘치킨 파닭 순살치킨 닭강정 옛날통닭 숯불치킨 오븐구이치킨 허니치킨 치즈치킨 매운양념치킨',
+  '한식':'김치찌개 된장찌개 순두부찌개 부대찌개 청국장 제육볶음 낙지볶음 오징어볶음 주꾸미볶음 불고기 비빔밥 돌솥비빔밥 육회비빔밥 김치볶음밥 순대국 돼지국밥 뼈해장국 콩나물국밥 갈비탕 설렁탕 육개장 칼국수 수제비 물냉면 비빔냉면 생선구이 간장게장',
+  '중식':'짜장면 간짜장 쟁반짜장 짬뽕 차돌짬뽕 볶음밥 잡채밥 마파두부밥 탕수육 꿔바로우 깐풍기 유린기 고추잡채 양장피 깐쇼새우 크림새우 멘보샤 마라탕 마라샹궈',
+  '찜탕':'로제찜닭 안동찜닭 치즈찜닭 묵은지찜닭 매운찜닭 닭볶음탕 곱도리탕 닭한마리 삼계탕 아귀찜 해물찜 갈비찜 매운갈비찜 등갈비찜 김치찜 감자탕 해물탕 알탕 동태탕 곱창전골 샤브샤브',
+  '분식':'떡볶이 로제떡볶이 마라떡볶이 즉석떡볶이 국물떡볶이 치즈떡볶이 라볶이 순대 순대볶음 김밥 참치김밥 모둠튀김 쫄면 라면 어묵탕 비빔만두 찐만두 주먹밥',
+  '피자':'페퍼로니피자 콤비네이션피자 불고기피자 포테이토피자 고구마피자 치즈피자 슈프림피자 하와이안피자 쉬림프피자 고르곤졸라피자 마르게리타피자 시카고피자 베이컨포테이토피자',
+  '돈까스':'등심돈까스 안심돈까스 치즈돈까스 고구마치즈돈까스 왕돈까스 매운돈까스 카레돈까스 경양식돈까스 치킨까스 생선까스 모둠까스 가츠동 김치돈까스나베',
+  '회':'모둠회 광어회 우럭회 연어회 참치회 숭어회 오징어회 물회 회무침 회덮밥 연어덮밥 모둠초밥 연어초밥 광어초밥 산낙지',
+  '아시안':'쌀국수 매운쌀국수 분짜 월남쌈 반미 반쎄오 짜조 팟타이 똠얌꿍 푸팟퐁커리 카오팟 나시고랭 미고랭 치킨커리 탄두리치킨',
+  '고기':'삼겹살 목살 항정살 돼지갈비 소갈비 차돌박이 족발 불족발 보쌈 곱창 막창 대창 닭갈비 숯불닭갈비 닭발 양꼬치 오리주물럭 훈제오리',
+  '양식':'까르보나라 토마토파스타 로제파스타 알리오올리오 봉골레파스타 해산물파스타 명란크림파스타 라자냐 크림리조또 버섯크림리조또 새우필라프 오므라이스 함박스테이크 찹스테이크 스테이크 감바스 수제버거 치즈버거'
+};
+var foodOff={}, roll=null, spin=0;
 var N=0, S=0, base=0, today=0, HOL={}, MON=[]; // 지금 보는 약속의 기간에 맞춰 use()가 채운다
 var data=null, view='load', key='', me='', mine=null, mon=null, dirty=false, form=null, made=false, turn=0;
 var app=el('app'), dlg=el('dlg');
@@ -179,10 +205,10 @@ function person(n){return data.people.filter(function(p){return p.name===n})[0]}
 function tally(n){var r={O:[],T:[],X:[]};data.people.forEach(function(p){r[p.marks[n]].push(p.name)});r.can=r.O.length+r.T.length;return r}
 
 function draw(){
-  var h='',inn=view=='me'||view=='all';
+  var h='',inn=view=='me'||view=='all'||view=='food';
   if(inn)h+='<nav class="tabs"><button id="tHome" class="hm">홈</button><button id="tMe" aria-pressed="'+(view=='me')+'">내 날짜</button><button id="tAll" aria-pressed="'+(view=='all')+'">한눈에 보기</button></nav>';
-  if(data&&(inn||view=='home')&&data.fixed>=0)h+='<section class="paper fixed" style="margin-bottom:16px">우리 이날 만나요!<b class="big">'+slot(data.fixed)+'</b><button class="btn" id="copyFix">초대 문구 복사</button></section>';
-  h+=view=='lobby'?lobby():view=='new'?newView():view=='home'?home():view=='me'?meView():allView();
+  if(data&&view!='food'&&(inn||view=='home')&&data.fixed>=0)h+='<section class="paper fixed" style="margin-bottom:16px">우리 이날 만나요!<b class="big">'+slot(data.fixed)+'</b>'+(menu()?'<span class="menu">메뉴: '+esc(menu())+'</span>':'')+(data.fixed>>1<today?'':'<button class="btn" id="eat">'+(menu()?'메뉴 바꾸기':'우리 뭐 먹을까?')+'</button>')+'<button class="btn" id="copyFix">초대 문구 복사</button></section>';
+  h+=view=='lobby'?lobby():view=='new'?newView():view=='home'?home():view=='me'?meView():view=='food'?foodView():allView();
   app.innerHTML=h; bind();
   // 휴대폰 뒤로 가기로 홈에 돌아올 수 있게 자리를 하나 만든다
   if((inn||view=='new')&&history.state!='sub')history.pushState('sub','');
@@ -288,13 +314,48 @@ function allView(){
   h+='<p style="text-align:center;margin-top:12px"><button class="link" id="clr">모임 주인: 이 약속 지우기</button></p>';
   return h;
 }
+/* 우리 뭐 먹을까? */
+function menu(){return(data.food||'').split('|')[1]||''}
+function kindsOn(){return Object.keys(FOOD).filter(function(k){return!foodOff[k]})}
+function foodView(){
+  return'<section class="paper"><h2>우리 뭐 먹을까?</h2><p class="note">'+slot(data.fixed)+(menu()?' · 지금 메뉴: '+esc(menu()):'')+'</p><p style="margin-top:12px">안 먹고 싶은 건 눌러서 빼요</p><div class="chips kinds" style="margin-top:6px">'+
+  Object.keys(FOOD).map(function(k){return'<button class="chip" data-g="'+k+'" aria-pressed="'+!foodOff[k]+'">'+k+'</button>'}).join('')+'</div>'+
+  '<div class="slotm'+(roll?' done':'')+'" id="slotm" role="status">'+(roll?'<small>'+roll.k+'</small><b>'+roll.f+'</b>':'<b>?</b>')+'</div>'+
+  '<p class="err" id="fe" role="alert"></p><button class="btn wide'+(roll?'':' main')+'" id="spin">'+(roll?'다시 돌리기':'랜덤 돌리기')+'</button>'+(roll?'<button class="btn main wide" id="eatOk">이걸로 정하기</button>':'')+'</section>';
+}
+function bindFood(){
+  app.querySelectorAll('[data-g]').forEach(function(b){b.onclick=function(){
+    var k=b.dataset.g;foodOff[k]=!foodOff[k];b.setAttribute('aria-pressed',!foodOff[k]);el('fe').textContent='';
+  }});
+  on('spin',turnIt);
+  on('eatOk',function(){var b=el('eatOk'),t=roll;busy(b,'저장 중');el('spin').disabled=true;
+    call('setFood',[t.k,t.f],function(r){use(r);roll=null;view='home';draw();scrollTo(0,0);toast('메뉴를 정했어요!');if(history.state=='sub')history.back()},function(m){free(b);el('spin').disabled=false;el('fe').textContent=m})});
+}
+// 분야를 먼저 뽑고, 그 분야 안에서 음식을 뽑는다
+function turnIt(){
+  var on=kindsOn();if(!on.length)return el('fe').textContent='분야를 하나는 남겨 주세요.';
+  var k=on[Math.floor(Math.random()*on.length)],all=FOOD[k].split(' '),f=pick(all,roll&&roll.f),id=++spin,box=el('slotm');
+  function end(){roll={k:k,f:f};var y=scrollY;draw();scrollTo(0,y)}
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return end();
+  app.querySelectorAll('[data-g],#spin,#eatOk').forEach(function(b){b.disabled=true;b.style.opacity=1});
+  box.className='slotm';box.removeAttribute('role');
+  function chip(g){app.querySelectorAll('[data-g]').forEach(function(b){b.classList.toggle('hit',b.dataset.g==g)})}
+  var n=0,A=14,B=12;
+  (function step(){
+    if(id!=spin||view!='food'||!box.isConnected)return;
+    if(n<A){var g=n==A-1?k:on[Math.floor(Math.random()*on.length)];chip(g);box.innerHTML='<small>분야</small><b>'+g+'</b>'}
+    else if(n<A+B)box.innerHTML='<small>'+k+'</small><b>'+all[Math.floor(Math.random()*all.length)]+'</b>';
+    else return end();
+    n++;setTimeout(step,n==A?650:n<A?50+n*9:55+(n-A)*13);
+  })();
+}
 function open(n){
   var p=person(n);me=n;mine=(p?p.marks:Array(S+1).join('O')).split('');dirty=false;view='me';draw();scrollTo(0,0);
   if(p)toast('전에 저장한 날짜를 불러왔어요');
 }
-function goHome(){me='';mine=null;dirty=false;form=null;view=data?'home':'lobby';draw();scrollTo(0,0);if(history.state=='sub')history.back()}
+function goHome(){roll=null;spin++;me='';mine=null;dirty=false;form=null;view=data?'home':'lobby';draw();scrollTo(0,0);if(history.state=='sub')history.back()}
 window.addEventListener('popstate',function(){
-  if(view!='me'&&view!='all'&&view!='new')return;
+  if(view!='me'&&view!='all'&&view!='new'&&view!='food')return;
   if(dlg.open)dlg.close();
   if(view=='me'&&dirty)history.pushState('sub','');
   leave(goHome);
@@ -338,10 +399,11 @@ function share(){copy('['+data.title+'] 언제 볼까?\n불가능한 때만 눌�
 function invite(){
   var top=rank()[0],n=data.fixed>=0?data.fixed:top?top.i:-1;
   if(n<0)return share();
+  var eat=data.fixed>=0&&menu()?'\n* 메뉴: '+menu():'';
   var who=data.people.map(function(p){return p.name}).join(', ');
-  if(data.style!='공주')return copy('['+data.title+'] '+(data.fixed>=0?'날짜가 정해졌어요!':'이날 어때요?')+'\n\n* 일시: '+slot(n)+'\n* 함께: '+who+(data.fixed>=0?'\n\n늦지 말고 만나요!':''));
+  if(data.style!='공주')return copy('['+data.title+'] '+(data.fixed>=0?'날짜가 정해졌어요!':'이날 어때요?')+'\n\n* 일시: '+slot(n)+'\n* 함께: '+who+eat+(data.fixed>=0?'\n\n늦지 말고 만나요!':''));
   lastDress=pick(DRESS,lastDress);lastBring=pick(BRING,lastBring);
-  copy(who+' 공주님들께,\n우리 공주 파티에 정중히 초대합니다!\n함께 웃고, 춤추고, 달콤한 디저트를 나누며 동화 같은 하루를 만들어요.\n\n* 일시: '+slot(n)+'\n* 드레스코드: '+lastDress+'\n* 준비물: '+lastBring);
+  copy(who+' 공주님들께,\n우리 공주 파티에 정중히 초대합니다!\n함께 웃고, 춤추고, 달콤한 디저트를 나누며 동화 같은 하루를 만들어요.\n\n* 일시: '+slot(n)+eat+'\n* 드레스코드: '+lastDress+'\n* 준비물: '+lastBring);
 }
 // 달력: 화살표로 달 넘기기
 function pager(){
@@ -372,7 +434,7 @@ function bind(){
   on('tMe',function(){if(view=='me')return;var n=me||store();if(n&&person(n))open(n);else goHome()});
   on('tAll',function(){leave(function(){view='all';draw()})});
   on('see',function(){view='all';draw();scrollTo(0,0)});
-  on('copyFix',invite);
+  on('copyFix',invite);on('eat',function(){view='food';draw();scrollTo(0,0)});if(view=='food')return bindFood();
   on('share',invite);on('re',function(){reload()});
   on('clr',function(){pw('이 약속을 지울까요? 친구들 답도 모두 사라지고 되돌릴 수 없어요.','약속 지우기','remove',function(p){return[p]},function(){forget(key);dirty=false;location.replace('#');toast('약속을 지웠어요')})});
   var g=el('go');if(g)g.onsubmit=function(e){e.preventDefault();var n=el('nm').value.trim().replace(/\s+/g,' ');
@@ -451,7 +513,7 @@ function enter(r,rep){ready=r;if(rep)location.replace('#'+r.key);else location.h
 function route(){
   var k=(/^#(?:[\w-]+\.)?(\w+)$/.exec(location.hash)||[])[1]||'',id=++turn;
   if(dlg.open)dlg.close();
-  key=k;data=null;me='';mine=null;mon=null;dirty=false;scrollTo(0,0);
+  key=k;data=null;foodOff={};roll=null;spin++;me='';mine=null;mon=null;dirty=false;scrollTo(0,0);
   if(!k){ready=null;view='lobby';return draw()}
   function go(r){
     use(r);view='home';draw();
