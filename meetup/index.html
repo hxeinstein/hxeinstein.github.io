@@ -67,6 +67,14 @@ button.day{color:inherit}
 .recs li:last-child button{border:0}
 .recs .d{font-size:21px;white-space:nowrap}
 .recs .c{border:2.5px solid var(--line);border-radius:99px;padding:2px 11px;background:var(--mint);white-space:nowrap}
+.pager{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -5px}
+.pager::-webkit-scrollbar{display:none}
+.pager .month{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;margin:0;padding:4px 5px 6px}
+.pager h3{display:none}
+.mnav{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+.mnav b{font-weight:400;font-size:24px}
+.mnav button{width:52px;height:46px;border:3px solid var(--line);border-radius:14px;background:#d8efff;font-size:20px}
+.mnav button:disabled{opacity:.3;cursor:default}
 .fixed{background:var(--yellow);text-align:center}
 .fixed .big{font:400 32px/1.35 Jua,sans-serif;display:block}
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:4px solid var(--line);padding:10px 14px calc(12px + env(safe-area-inset-bottom));z-index:5}
@@ -110,7 +118,7 @@ footer{margin-top:20px;text-align:center;font-size:14px;color:#0b2f52}
 (function(){
 var N=59, S=N*2, MEAL=['점심','저녁'], DOW='일월화수목금토', HOL={0:'새해',36:'설 연휴',37:'설날',38:'설 연휴',39:'대체휴일'};
 var MARK={O:'○',T:'△',X:'✕'}, WORD={O:'가능',T:'애매함',X:'불가능'};
-var data=null, view='home', me='', mine=null, dirty=false;
+var data=null, view='home', me='', mine=null, mon=null, dirty=false;
 var app=el('app'), dlg=el('dlg');
 var k=new Date(Date.now()+9*36e5), today=Math.floor((Date.UTC(k.getUTCFullYear(),k.getUTCMonth(),k.getUTCDate())-Date.UTC(2027,0,1))/864e5);
 function el(i){return document.getElementById(i)}
@@ -183,8 +191,8 @@ function allView(){
   if(!n)h+='<p style="margin-top:14px">아직 답한 친구가 없어요. 링크를 단톡방에 보내 주세요.</p>';
   else h+='<ol class="recs">'+rank().map(function(r){return'<li><button data-d="'+(r.i>>1)+'"><span class="d">'+slot(r.i)+'</span><span class="c">'+r.t.can+'/'+data.size+'</span></button></li>'}).join('')+'</ol>';
   h+='<div class="row"><button class="btn" id="re">새로고침</button><button class="btn" id="share">초대 문구 복사</button></div></section>';
-  h+='<section class="paper"><h2>겹침 달력</h2><p class="note">진할수록 많이 가능해요. 누르면 이름이 보여요.</p>'+months(function(i){
-    return'<button class="day res'+cls(i)+'" data-d="'+i+'"><span class="n">'+d(i).d+'</span>'+hol(i)+[0,1].map(function(m){var n=i*2+m,t=tally(n);return'<span class="s l'+lv(t.can)+(n==data.fixed?' pick':'')+'"><small>'+MEAL[m]+'</small><b>'+t.can+'/'+data.size+'</b></span>'}).join('')+'</button>'})+'</section>';
+  h+='<section class="paper"><h2>겹침 달력</h2><p class="note">진할수록 많이 가능해요. 누르면 이름이 보여요.</p><div class="mnav"><button id="mPrev" aria-label="이전 달">◀</button><b id="mName" aria-live="polite"></b><button id="mNext" aria-label="다음 달">▶</button></div><div class="pager" id="pager">'+months(function(i){
+    return'<button class="day res'+cls(i)+'" data-d="'+i+'"><span class="n">'+d(i).d+'</span>'+hol(i)+[0,1].map(function(m){var n=i*2+m,t=tally(n);return'<span class="s l'+lv(t.can)+(n==data.fixed?' pick':'')+'"><small>'+MEAL[m]+'</small><b>'+t.can+'/'+data.size+'</b></span>'}).join('')+'</button>'})+'</div></section>';
   h+='<p style="text-align:center;margin-top:12px"><button class="link" id="clr">모임 주인: 모두 지우기</button></p>';
   return h;
 }
@@ -213,7 +221,7 @@ function detail(i){
     (i<today?'':'<button class="btn fixb" data-f="'+n+'">'+(n==data.fixed?'확정 취소':MEAL[m]+'으로 확정')+'</button>')+'</div>'}).join('')+
   (left>0?'<p class="note">아직 답 없음 '+left+'명</p>':'')+'<div class="row"><button class="btn" id="x">닫기</button></div>');
   on('x',function(){dlg.close()});
-  dlg.querySelectorAll('[data-f]').forEach(function(b){b.onclick=function(){var n=+b.dataset.f,c=n==data.fixed;
+  dlg.querySelectorAll('[data-f]').forEach(function(b){b.onclick=function(){var n=+b.dataset.f,c=n==data.fixed;mon=n>61?1:0;
     pw(c?'확정을 취소할까요?':slot(n)+'으로 확정할까요?',c?'확정 취소':'확정하기','confirmDate',function(p){return[p,c?-1:n]},function(){toast(c?'확정을 취소했어요':'약속을 확정했어요!');scrollTo(0,0)})}});
 }
 function pw(t,label,fn,args,done){
@@ -223,7 +231,18 @@ function pw(t,label,fn,args,done){
   el('pf').onsubmit=function(e){e.preventDefault();var b=el('ok');if(b.disabled)return;busy(b,'확인 중');call(fn,args(el('pw').value),function(r){data=r;dlg.close();draw();done()},function(m){free(b);el('pe').textContent=m})};
 }
 function invite(){return data.title+'\n1월·2월 중에 불가능한 때만 눌러 줘! 1분이면 끝나.\n'+location.href}
+// 겹침 달력: 옆으로 밀거나 화살표로 달 넘기기
+function pager(){
+  var p=el('pager');if(!p)return;
+  if(mon===null)mon=today>30?1:0;
+  function show(){el('mName').textContent=mon+1+'월';el('mPrev').disabled=mon==0;el('mNext').disabled=mon==1}
+  function go(m){p.scrollTo({left:m*p.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+  p.scrollLeft=mon*p.clientWidth;show();
+  p.onscroll=function(){var m=Math.round(p.scrollLeft/p.clientWidth);if(m!=mon){mon=m;show()}};
+  on('mPrev',function(){go(0)});on('mNext',function(){go(1)});
+}
 function bind(){
+  pager();
   on('tMe',function(){if(view=='me')return;if(me&&(mine||person(me)))open(me);else{view='home';draw()}});
   on('tAll',function(){leave(function(){view='all';draw()})});
   on('see',function(){view='all';draw();scrollTo(0,0)});
