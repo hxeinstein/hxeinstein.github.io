@@ -144,7 +144,7 @@ function tally(n){var r={O:[],T:[],X:[]};data.people.forEach(function(p){r[p.mar
 function draw(){
   var h='';
   if(view!='home')h+='<nav class="tabs"><button id="tHome" class="hm">홈</button><button id="tMe" aria-pressed="'+(view=='me')+'">내 날짜</button><button id="tAll" aria-pressed="'+(view=='all')+'">한눈에 보기</button></nav>';
-  if(data.fixed>=0)h+='<section class="paper fixed" style="margin-bottom:16px">우리 이날 만나요!<b class="big">'+slot(data.fixed)+'</b><button class="btn" id="copyFix">카톡 문구 복사</button></section>';
+  if(data.fixed>=0)h+='<section class="paper fixed" style="margin-bottom:16px">우리 이날 만나요!<b class="big">'+slot(data.fixed)+'</b><button class="btn" id="copyFix">초대 문구 복사</button></section>';
   h+=view=='home'?home():view=='me'?meView():allView();
   app.innerHTML=h; bind();
   // 휴대폰 뒤로 가기로 홈에 돌아올 수 있게 자리를 하나 만든다
@@ -239,7 +239,17 @@ function pw(t,label,fn,args,done){
   on('x',function(){dlg.close()});
   el('pf').onsubmit=function(e){e.preventDefault();var b=el('ok');if(b.disabled)return;busy(b,'확인 중');call(fn,args(el('pw').value),function(r){data=r;dlg.close();draw();done()},function(m){free(b);el('pe').textContent=m})};
 }
-function invite(){return data.title+'\n1월·2월 중에 불가능한 때만 눌러 줘! 1분이면 끝나.\n'+location.href}
+var DRESS=['잠옷 위에 왕관','무릎 나온 공주 드레스','수면양말에 유리구두 느낌으로','커튼 뜯어 만든 듯한 망토','머리에 리본 최소 3개','김장 조끼 로열 에디션','핑크 하나 이상 (고무장갑 인정)','10년 전 옷장에서 제일 자신 있던 옷','왕관 없으면 머리띠, 머리띠 없으면 당당함','공항 패션인 척하는 동네 패션','반짝이는 것 하나 (이마 광채 인정)','왕실 행사용 롱패딩'];
+var BRING=['가벼운 마음과 무거운 지갑','텅 빈 위장 2개 (밥 배, 디저트 배)','백마 (없으면 버스 카드)','3시간 치 수다거리','사진 100장 찍혀도 안 지치는 얼굴 근육','늦으면 바칠 그럴듯한 핑계 1개','공주다운 손 흔들기 연습 5회','왕실에 보고할 최신 근황','내일의 나에게 미리 쓰는 사과문','리액션용 박수 두 손','집에 안 가겠다는 굳은 의지','다이어트는 내일부터라는 믿음'];
+var lastDress,lastBring;
+function pick(a,not){var v;do v=a[Math.floor(Math.random()*a.length)];while(v===not);return v}
+// 정한 날이 있으면 그날, 없으면 추천 1순위로 초대장을 쓴다
+function invite(){
+  var top=rank()[0],n=data.fixed>=0?data.fixed:top?top.i:-1;
+  if(n<0)return copy(data.title+'\n1월·2월 중에 불가능한 때만 눌러 줘! 1분이면 끝나.\n'+location.href);
+  lastDress=pick(DRESS,lastDress);lastBring=pick(BRING,lastBring);
+  copy(data.people.map(function(p){return p.name}).join(', ')+' 공주님들께,\n우리 공주 파티에 정중히 초대합니다!\n함께 웃고, 춤추고, 달콤한 디저트를 나누며 동화 같은 하루를 만들어요.\n\n* 일시: '+slot(n)+'\n* 드레스코드: '+lastDress+'\n* 준비물: '+lastBring);
+}
 // 겹침 달력: 화살표로 달 넘기기
 function pager(){
   var p=el('pager');if(!p)return;
@@ -256,8 +266,8 @@ function bind(){
   on('tMe',function(){if(view=='me')return;var n=me||store();if(n&&person(n))open(n);else goHome()});
   on('tAll',function(){leave(function(){view='all';draw()})});
   on('see',function(){view='all';draw();scrollTo(0,0)});
-  on('copyFix',function(){copy(data.title+'\n약속 날짜 정해졌어! '+slot(data.fixed)+'에 만나자.')});
-  on('share',function(){copy(invite())});on('re',function(){reload()});
+  on('copyFix',invite);
+  on('share',invite);on('re',function(){reload()});
   on('clr',function(){pw('모든 답을 지울까요? 되돌릴 수 없어요.','모두 지우기','clearAll',function(p){return[p]},function(){me='';mine=null;view='home';draw();toast('모두 지웠어요')})});
   var g=el('go');if(g)g.onsubmit=function(e){e.preventDefault();var n=el('nm').value.trim().replace(/\s+/g,' ');
     if(!/^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9 ]{1,10}$/.test(n))return el('nmErr').textContent='이름을 한글·영어·숫자로 10자까지 적어 주세요.';
