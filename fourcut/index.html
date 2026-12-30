@@ -33,6 +33,11 @@ input,textarea{border:0;background:transparent;width:100%;min-height:46px;paddin
 main{flex:1}
 .row{display:flex;gap:10px}.row>*{flex:1}
 .stack{display:flex;flex-direction:column;gap:12px}
+.ic{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ib{flex:none;width:54px;padding:0;display:grid;place-items:center}
+.row>.ib{flex:none}
+.it{display:flex;align-items:center;justify-content:center;gap:8px}
+.go .ic{animation:go .45s ease-out}@keyframes go{to{transform:rotate(360deg)}}
 .note{font-size:14px;line-height:1.5;color:var(--soft)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1.5px solid var(--ink)}
@@ -46,13 +51,35 @@ main{flex:1}
 </style>
 </head>
 <body>
+<!-- 아이콘 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-turn" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></symbol>
+<symbol id="i-album" viewBox="0 0 24 24"><path d="M3 4.5h18v15H3zM3.5 17l5-5 4 4 3-3 5 4.5"/><circle cx="8.3" cy="9" r="1.5"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11.5H3z"/><circle cx="12" cy="13.3" r="3.5"/></symbol>
+<symbol id="i-flip" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11.5H3zM8.6 13a3.5 3.5 0 0 1 6-1.9M15.4 13.8a3.5 3.5 0 0 1-6 1.9M14.8 8.9v2.4h-2.4M9.2 17.9v-2.4h2.4"/></symbol>
+<symbol id="i-on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol>
+<symbol id="i-off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4zM16 9.5l5 5M21 9.5l-5 5"/></symbol>
+<symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19zM13.5 7l3.5 3.5"/></symbol>
+<symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5M8 10.5h5M10.5 8v5"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/></symbol>
+<symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.6a2.6 2.6 0 1 1 3.8 2.3c-.9.5-1.2 1-1.2 1.9M12 16.9v.1"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 5a3.2 3.2 0 0 1 0 6M17.5 14c2.2.7 3.5 2.5 3.5 5"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></symbol>
+<symbol id="i-bin" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10.5 11v5.5M13.5 11v5.5"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><path d="M8 8h12v12H8zM16 8V4H4v12h4"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+<symbol id="i-small" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></symbol>
+</svg>
 <div id="app">
 
 <style>
 #bar{display:flex;gap:8px;justify-content:flex-end;min-height:44px}
 #bar button{min-height:44px;padding:6px 12px;font-size:15px}
 #bar .home{margin-right:auto;border:0;padding-left:0;font:800 20px/1 var(--doc)}
-#fs{display:none}
+#bar #fs{display:none;width:46px;padding:0}
 #steps{display:grid;grid-template-columns:repeat(3,1fr);border:1.5px solid var(--ink);margin:12px 0 18px}
 #steps button{border:0;border-right:1px solid var(--ink);min-height:44px;padding:4px;font:700 16px/1.2 var(--doc)}
 #steps button:last-child{border-right:0}
@@ -64,11 +91,11 @@ main{flex:1}
 <div id="bar">
 <button class="home" id="home" type="button" hidden>생기부네컷</button>
 <button id="demo" type="button">예시로 체험하기</button>
-<button id="fs" type="button">전체 화면</button>
+<button class="ib" id="fs" type="button" aria-label="전체 화면" title="전체 화면"><svg class="ic" aria-hidden="true"><use href="#i-full"/></svg></button>
 </div>
 <div id="inapp" hidden>
 <p>앱 안에서 열려 있어요. 카메라와 저장이 잘 되게 크롬이나 사파리로 열어 주세요.</p>
-<div class="row"><button id="openOut" type="button">다른 브라우저로 열기</button><button id="copyUrl" type="button">주소 복사</button></div>
+<div class="row"><button id="openOut" type="button">다른 브라우저로 열기</button><button class="ib" id="copyUrl" type="button" aria-label="주소 복사" title="주소 복사"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
 </div>
 <nav id="steps" aria-label="순서" hidden>
 <button type="button" data-go="shoot">사진</button>
@@ -84,8 +111,8 @@ main{flex:1}
 #sampleBtn{position:relative;padding:0;border:0;background:none;min-height:0;width:clamp(200px,calc((100dvh - 320px)*.667),min(82vw,340px));transform:rotate(-2.5deg)}
 #sample{display:block;width:100%;height:auto;outline:1.5px solid var(--ink);box-shadow:9px 9px 0 var(--mark)}
 #tap{position:absolute;right:-12px;bottom:-24px;background:var(--ink);color:#fff;padding:5px 11px;font-size:14px;line-height:1.4;transform:rotate(4deg)}
-#start .acts{display:grid;grid-template-columns:1.2fr 1fr;gap:10px}
-#start .acts button{min-height:58px}
+#start .acts{display:grid;grid-template-columns:1fr 64px;gap:10px}
+#start .acts button{min-height:58px;width:100%}
 #start .form{margin-top:18px;font-size:15px;line-height:1.5}
 #start dd{padding:8px 12px}
 </style>
@@ -96,10 +123,10 @@ main{flex:1}
 <div class="pic"><button id="sampleBtn" type="button" aria-label="완성된 사진 예시. 누르면 다른 문구가 나와요"><canvas id="sample" width="900" height="1350"></canvas><span id="tap" aria-hidden="true">눌러 보세요</span></button></div>
 <div class="acts">
 <button class="main" id="goShoot" type="button">네컷 찍기</button>
-<button id="goAlbum" type="button">사진첩에서 고르기</button>
+<button class="ib" id="goAlbum" type="button" aria-label="사진첩에서 고르기" title="사진첩에서 고르기"><svg class="ic" aria-hidden="true"><use href="#i-album"/></svg></button>
 </div>
 <dl class="form">
-<dt>촬영</dt><dd>컷마다 어떤 표정을 지을지 알려 줌.</dd>
+<dt>촬영</dt><dd>컷마다 재미있는 상황을 알려 줌. 그냥 찍어도 됨.</dd>
 <dt>글쓰기</dt><dd>한 번 누르면 생기부 말투의 웃긴 한마디가 나옴.</dd>
 <dt>바꿔 쓰기</dt><dd>학생이 선생님께도 한 장 써 드릴 수 있음.</dd>
 <dt>이어 찍기</dt><dd>여러 팀을 이어 찍고 한꺼번에 저장함.</dd>
@@ -117,24 +144,34 @@ main{flex:1}
 #count{position:absolute;left:12px;top:12px;width:84px;height:84px;display:grid;place-items:center;background:var(--mark);border:2px solid var(--ink);font:800 60px/1 var(--doc)}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 #flash.on{animation:fl .45s ease-out}@keyframes fl{from{opacity:1}to{opacity:0}}
-#say{border:2px solid var(--ink);border-top:0;background:var(--mark);padding:10px 12px;min-height:50px;display:grid;place-items:center;text-align:center;font:700 clamp(17px,1.9vw,25px)/1.35 var(--doc);margin-bottom:14px;text-wrap:balance}
+#mode{margin-bottom:10px}
+#sayBox{position:relative;margin-bottom:14px}
+#pose{position:absolute;right:2px;bottom:2px;top:0;width:52px;min-height:0;border:0;background:none}
+#say{border:2px solid var(--ink);border-top:0;background:var(--mark);padding:8px 54px;min-height:64px;display:grid;place-items:center;text-align:center;font:700 clamp(17px,1.9vw,25px)/1.35 var(--doc);text-wrap:balance}
 #slots{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--ink);border:1.5px solid var(--ink)}
 #slots button{border:0;padding:0;min-height:0;display:flex;flex-direction:column;font-size:13px}
 .full #view{display:none}
 /* 화면 안 카메라가 막힌 곳: 휴대폰 카메라로 한 컷씩 */
-.native #timer,.native #shootBar{display:none}
+.native #timeRow,.native #shut,.native #shootBar #flip{display:none}
+.native #shootBar{display:block}
+#album1 span{display:none}.native #album1 span{display:inline}
 .native #camOn{background:var(--ink);color:#fff;min-height:60px;padding:8px 24px;font-size:19px}
 #retry{display:block;margin:-10px auto 10px;border:0;padding:4px;min-height:44px;font-size:14px;text-decoration:underline;text-underline-offset:3px}
-.full #say{border-top:2px solid var(--ink)}
+.full #say{border-top:2px solid var(--ink);padding-inline:12px;min-height:50px}
 .full #slots{grid-template-columns:1fr 1fr}
 .full #slots button{font-size:15px}
 .full .stack{margin-top:16px}
 #slots canvas,#slots i{display:block;width:100%;aspect-ratio:250/177}
 #slots i{display:grid;place-items:center;font:700 24px/1 var(--doc);color:var(--soft)}
+#slots .ph{position:relative}
+#slots .fix{position:absolute;right:4px;bottom:4px;width:28px;height:28px;border:1.5px solid var(--ink);border-radius:50%;background:#fff;display:grid;place-items:center}
+#slots .fix .ic{width:17px;height:17px;stroke-width:2.6}
+.full #slots .fix{width:38px;height:38px;right:8px;bottom:8px}.full #slots .fix .ic{width:23px;height:23px}
 #slots span{width:100%;padding:4px 0;border-top:1px solid var(--ink)}
-#slots .now{background:var(--mark)}
+#slots .now,#slots .now .fix{background:var(--mark)}
 #shootBar{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;margin:14px 0 8px}
-#shootBar button:not(#shut){padding-inline:6px;font-size:15px}
+#timeRow{display:flex;gap:10px}#timer{flex:1}
+#shootBar .ib{width:58px;height:58px;border-radius:50%;justify-self:center}.native #shootBar #album1{width:100%;height:auto;border-radius:0;display:flex;align-items:center;justify-content:center;gap:8px}
 #shut{width:104px;height:104px;border:6px solid var(--red);border-radius:50%;color:var(--red);font:800 28px/1 var(--doc);padding:0;transform:rotate(-8deg)}
 #camBox .note{text-align:center;margin-bottom:14px}
 #zoomBox{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;margin-bottom:12px}
@@ -145,30 +182,29 @@ main{flex:1}
 <div class="cols">
 <div>
 <h2 tabindex="-1" class="sr">사진</h2>
+<div class="seg" id="mode" role="group" aria-label="찍는 방법"><button type="button" data-m="pose">상황 설정</button><button type="button" data-m="free">그냥 찍기</button></div>
 <div id="view">
 <video id="video" playsinline muted autoplay></video>
 <canvas id="edit" tabindex="0" role="img" aria-label="고른 사진. 끌거나 화살표 키로 위치를 바꿔요" hidden></canvas>
 <div id="cam0"><p id="camMsg">카메라를 켜면 여기에 보여요.</p><button id="camOn" type="button">카메라 켜기</button></div>
 <div id="count" aria-hidden="true" hidden></div><div id="flash"></div>
 </div>
-<p id="say" aria-live="polite"></p>
+<div id="sayBox"><p id="say" aria-live="polite"></p><button class="ib" id="pose" type="button" aria-label="다른 상황으로 바꾸기" title="다른 상황으로 바꾸기"><svg class="ic" aria-hidden="true"><use href="#i-turn"/></svg></button></div>
 <div id="slots" role="group" aria-label="네 컷"></div>
 </div>
 <div>
 <div id="camBox">
-<div class="seg" id="timer" role="group" aria-label="타이머"><button type="button" data-t="3">3초</button><button type="button" data-t="5">5초</button><button type="button" data-t="10">10초</button></div>
-<div id="shootBar"><button id="flip" type="button">앞뒤 바꾸기</button><button id="shut" type="button">찰칵</button><button id="snd" type="button">소리 켬</button></div>
+<div id="timeRow"><div class="seg" id="timer" role="group" aria-label="타이머"><button type="button" data-t="3">3초</button><button type="button" data-t="5">5초</button><button type="button" data-t="10">10초</button></div><button class="ib" id="snd" type="button" aria-label="소리 끄기" title="소리 끄기"><svg class="ic" aria-hidden="true"><use href="#i-on"/></svg></button></div>
+<div id="shootBar"><button class="ib" id="album1" type="button" aria-label="사진첩에서 고르기" title="사진첩에서 고르기"><svg class="ic" aria-hidden="true"><use href="#i-album"/></svg><span>사진첩에서 고르기</span></button><button id="shut" type="button">찰칵</button><button class="ib" id="flip" type="button" aria-label="카메라 앞뒤 바꾸기" title="카메라 앞뒤 바꾸기"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg></button></div>
 <p class="note" id="camNote">찰칵을 누르면 네 컷을 이어서 찍어요.</p>
 <button id="retry" type="button" hidden>카메라 다시 켜 보기</button>
 </div>
 <div id="editBox" hidden>
-<div id="zoomBox"><label for="zoom">크기</label><input id="zoom" type="range" min="1" max="3" step="0.02" value="1"></div>
-<div class="row" style="margin-bottom:12px"><button id="retake" type="button">다시 찍기</button><button id="swap" type="button">다른 사진으로</button></div>
+<div id="zoomBox"><label for="zoom" aria-label="크기" title="크기"><svg class="ic" aria-hidden="true"><use href="#i-zoom"/></svg></label><input id="zoom" type="range" min="1" max="3" step="0.02" value="1"></div>
+<div class="row" style="margin-bottom:12px"><button class="it" id="retake" type="button" aria-label="다시 찍기" title="다시 찍기"><svg class="ic" aria-hidden="true"><use href="#i-cam"/></svg></button><button class="it" id="swap" type="button" aria-label="다른 사진으로" title="다른 사진으로"><svg class="ic" aria-hidden="true"><use href="#i-album"/></svg></button></div>
 </div>
 <div class="stack">
-<div class="row" id="pickRow"><button id="pose" type="button">표정 바꾸기</button><button id="album1" type="button">사진첩에서 고르기</button></div>
-<button class="main" id="toWrite" type="button">한마디 쓰러 가기</button>
-<button id="again" type="button">네 컷 다시 찍기</button>
+<div class="row"><button class="ib" id="again" type="button" aria-label="네 컷 다시 찍기" title="네 컷 다시 찍기"><svg class="ic" aria-hidden="true"><use href="#i-cam"/></svg></button><button class="main" id="toWrite" type="button">한마디 쓰러 가기</button></div>
 </div>
 </div>
 </div>
@@ -186,7 +222,7 @@ main{flex:1}
 #phrase{display:block;height:172px;resize:none;padding:16px 12px 0 16px;font:400 28px/1.45 var(--doc)}
 #draw{width:100%;margin-top:6px}
 .own{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 8px;margin-bottom:14px}
-#own{border:0;padding:4px;min-height:44px;font-size:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+#own{width:46px;border:0;color:var(--ink)}
 #write .form{margin:8px 0 18px}
 .form .lab input{text-align:center;padding:4px;font-family:var(--doc)}
 .form .two{display:flex}.form .two input{flex:1}.form .two button{flex:none;border-width:0 0 0 1px;padding:6px 11px;display:grid;place-items:center}
@@ -205,13 +241,13 @@ main{flex:1}
 </div>
 <p class="sr" id="live" aria-live="polite"></p>
 <button class="red" id="draw" type="button">랜덤 뽑기</button>
-<p class="note own">글을 누르면 고칠 수 있어요. <button id="own" type="button">비우고 직접 쓰기</button></p>
+<p class="note own">글을 누르면 고칠 수 있어요. <button class="ib" id="own" type="button" aria-label="비우고 직접 쓰기" title="비우고 직접 쓰기"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg></button></p>
 <h2>함께한 사람</h2>
 <div class="form">
 <label for="names">성명</label><input id="names" type="text" maxlength="60" autocomplete="off" placeholder="예: 담임 선생님, 민준, 서연">
 <label for="date">찍은 날</label><input id="date" type="date">
 <div class="lab"><input id="cls" type="text" maxlength="5" aria-label="우리 반 칸 이름" value="우리 반"></div>
-<div class="two"><input id="mem" type="text" maxlength="20" aria-label="우리 반 한 줄"><button id="memNext" type="button" aria-label="다른 말로 바꾸기" title="다른 말로 바꾸기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg></button></div>
+<div class="two"><input id="mem" type="text" maxlength="20" aria-label="우리 반 한 줄"><button id="memNext" type="button" aria-label="다른 말로 바꾸기" title="다른 말로 바꾸기"><svg class="ic" aria-hidden="true"><use href="#i-turn"/></svg></button></div>
 </div>
 <button class="main" id="toDone" type="button">도장 찍기</button>
 </div>
@@ -235,6 +271,7 @@ main{flex:1}
 #albList{display:flex;gap:10px;overflow-x:auto;padding:10px 2px 12px}
 #albList img{flex:none;width:74px;height:111px;outline:1px solid var(--ink)}
 #album .note{margin-top:10px}
+#wipe.sure{background:var(--red);border-color:var(--red);color:#fff}
 </style>
 <section id="done" hidden>
 <h2 tabindex="-1" class="sr">저장</h2>
@@ -243,10 +280,9 @@ main{flex:1}
 <div class="stack">
 <div><h3>종이</h3><div id="papers" role="group" aria-label="종이 색"></div></div>
 <div><h3>도장</h3><div class="seg" id="stamps" role="group" aria-label="도장 문구"></div></div>
-<button class="main" id="save" type="button">사진 저장</button>
+<div class="row"><button class="main it" id="save" type="button"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>사진 저장</button><button class="ib" id="send" type="button" aria-label="보내기" title="보내기" hidden><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button><button class="ib" id="prt" type="button" aria-label="인쇄하기" title="인쇄하기" hidden><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg></button><button class="ib" id="hold" type="button" aria-label="저장이 안 되나요?" title="저장이 안 되나요?"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg></button></div>
 <button id="turn" type="button"></button>
-<div class="row"><button id="more" type="button">한 장 더 쓰기</button><button id="team" type="button">다음 팀 찍기</button></div>
-<div class="row"><button id="send" type="button" hidden>보내기</button><button id="prt" type="button" hidden>인쇄하기</button><button id="hold" type="button">저장이 안 되나요?</button></div>
+<div class="row"><button class="it" id="more" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>한 장 더</button><button class="it" id="team" type="button"><svg class="ic" aria-hidden="true"><use href="#i-team"/></svg>다음 팀</button></div>
 <div id="long" hidden><p>아래 사진을 길게 눌러 저장해 주세요.</p><img id="longImg" alt="완성된 사진"></div>
 </div>
 </div>
@@ -255,7 +291,7 @@ main{flex:1}
 <section id="album" hidden>
 <h2 id="albT"></h2>
 <div id="albList"></div>
-<div class="row"><button id="all" type="button">모두 저장</button><button id="wipe" type="button">모두 지우기</button></div>
+<div class="row"><button class="it" id="all" type="button"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>모두 저장</button><button class="ib" id="wipe" type="button" aria-label="모두 지우기" title="모두 지우기"><svg class="ic" aria-hidden="true"><use href="#i-bin"/></svg></button></div>
 <p class="note">이 화면을 닫으면 사라져요. 끝나기 전에 모두 저장해 주세요.</p>
 </section>
 </main>
@@ -270,7 +306,7 @@ footer a{color:inherit}footer span{display:inline-block}
 @media (min-width:900px){
 body{background:var(--desk)}
 #app{max-width:1080px;margin:24px auto;min-height:calc(100dvh - 48px);background:#fff;border:1.5px solid var(--ink);padding:18px 36px 24px}
-#fs{display:block}
+#bar #fs{display:grid}
 .cols{display:grid;grid-template-columns:1.25fr 1fr;gap:36px;align-items:start}
 #start:not([hidden]){display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto auto;column-gap:48px}
 #start .words{align-self:end}#start h1,#start .lead{text-align:left}#start .lead{font-size:21px;margin-top:14px}
@@ -283,6 +319,8 @@ body{background:var(--desk)}
 #phrase{height:150px}
 #out{margin:0 auto;width:min(100%,max(300px,(100dvh - 176px)*.667))}
 #camBox,#editBox,.full .stack{margin-top:0}
+/* 네 칸까지 한 화면에 보이게 */
+#shoot .cols>div:first-child{width:min(100%,max(400px,(100dvh - 440px)*1.41));justify-self:center}
 }
 @media print{@page{size:4in 6in;margin:0}body{background:#fff}#app,#toast{display:none!important}#printImg{display:block;width:100vw;height:auto}}
 </style>
@@ -929,15 +967,33 @@ const KINDS=['skill','skill','opin','dream','award','cert','book'];
 const PAPERS=[['white','흰색','#ffffff'],['black','검은색','#161616'],['pink','분홍','#f7cdd6'],['yellow','노랑','#f7e796'],['green','연두','#cfe8ba'],['sky','하늘','#cbe3f0'],['purple','보라','#ddd0f0']];
 const STAMPS=['영구 보존','추억 인증','참 즐거웠음'];
 const MEMS=['함께라서 즐거운 한 해였음','다시 만나도 또 같은 반 하고 싶음','웃음 출석률 100%를 달성함','매일이 단체 사진 같았음','이 얼굴들을 오래 기억하겠음','다투고도 다음 날 또 웃었음','지각은 있어도 후회는 없음','추억 이수 시간을 모두 채움','별일 없는 날도 재미있게 보냄','1년 치 웃음을 다 써 버림','떠들썩했지만 참 따뜻했음','10년 뒤에도 할 얘기가 많음','서로의 흑역사를 잘 보관하겠음','아무 날도 아닌 날이 제일 좋았음','끝까지 한 명도 안 빠지고 웃음'];
-/* 표정 추천: 네 컷에 1년이 담기게 처음, 봄·여름, 가을·겨울, 마무리에서 하나씩 */
+/* 상황 추천. POSES는 네 컷에 1년이 담기게 처음, 봄·여름, 가을·겨울, 마무리에서 하나씩 뽑고,
+   STORIES는 네 컷이 한 이야기로 이어진다. 바꿀 때마다 둘이 번갈아 나온다 */
 const POSES=[
-  [['3월 첫날','아직 서로 어색한 표정'],['첫인사','잘 부탁한다고 말하는 표정'],['자리 뽑기','제일 좋은 자리를 뽑은 표정'],['이름 외우기','"이름이 뭐였더라?" 하는 표정'],['첫 수업','모르는데 고개를 끄덕이는 표정']],
-  [['급식 시간','최고의 메뉴가 나온 표정'],['체육대회','우리 반이 이긴 표정'],['5교시','눈은 떴지만 자는 표정'],['소풍날','버스 맨 뒷자리 표정'],['숙제 검사','집에 두고 온 걸 안 표정'],['비 오는 날','체육이 취소된 표정']],
-  [['시험 끝','종이 울린 순간의 표정'],['시험 직전','하나도 모르겠는 표정'],['축제 날','무대에 오른 표정'],['첫눈','다 같이 창밖을 보는 표정'],['바꿔 하기','옆 사람 흉내 내는 표정'],['종례 시간','"한마디만 더"를 들은 표정']],
-  [['마지막 컷','카메라 말고 서로 보고 웃기'],['방학식','내일부터 방학인 표정'],['고마움','1년 동안 고마웠다는 표정'],['내년에도','또 만나자고 손 흔들기'],['오늘','지금 제일 하고 싶은 말을 표정으로']]];
+  [['3월 첫날','아직 서로 어색한 표정'],['첫인사','잘 부탁한다고 말하는 표정'],['자리 뽑기','제일 좋은 자리를 뽑은 표정'],['이름 외우기','"이름이 뭐였더라?" 하는 표정'],['첫 수업','모르는데 고개를 끄덕이는 표정'],['자기소개','할 말이 다 떨어진 표정'],['새 짝꿍','반가운데 안 그런 척하는 표정'],['개학 날','방학이 끝난 걸 깨달은 표정'],['첫 급식','맛있어서 눈이 커진 표정'],['반 배정','친한 친구와 같은 반이 된 표정'],['새 교과서','두께를 보고 놀란 표정'],['월요일','몸만 학교에 온 표정'],['뒷문','늦어서 살금살금 들어오는 표정'],['반장 선거','나를 뽑아 달라는 표정'],['동아리','"여기다!" 하고 가리키는 표정']],
+  [['급식 시간','최고의 메뉴가 나온 표정'],['체육대회','우리 반이 이긴 표정'],['5교시','눈은 떴지만 자는 표정'],['소풍날','버스 맨 뒷자리 표정'],['숙제 검사','집에 두고 온 걸 안 표정'],['비 오는 날','체육이 취소된 표정'],['줄다리기','온 힘을 다해 당기는 표정'],['수학여행','밤새우기로 약속한 표정'],['발표 시간','제발 나만 아니길 비는 표정'],['매점 앞','마지막 빵을 발견한 표정'],['에어컨','드디어 켜진 순간의 표정'],['쉬는 시간','10분이 1분 같은 표정'],['벌 등장','교실에 벌이 들어온 표정'],['피구','공이 나에게 날아오는 표정'],['여름방학','내일부터 늦잠 자는 표정']],
+  [['시험 끝','종이 울린 순간의 표정'],['시험 직전','하나도 모르겠는 표정'],['축제 날','무대에 오른 표정'],['첫눈','다 같이 창밖을 보는 표정'],['바꿔 하기','옆 사람 흉내 내는 표정'],['종례 시간','"한마디만 더"를 들은 표정'],['단축 수업','일찍 끝난다는 말을 들은 표정'],['가을 하늘','같은 곳을 올려다보는 표정'],['붕어빵','머리부터 먹을지 고민하는 표정'],['추운 교실','다 같이 오들오들 떠는 표정'],['합창 대회','가장 높은 음을 내는 표정'],['정전','갑자기 불이 꺼진 표정'],['간식 시간','하나 남은 걸 본 표정'],['웃음 참기','절대 웃으면 안 되는 표정'],['몰래 장난','아무 일 없는 척하는 표정']],
+  [['마지막 컷','카메라 말고 서로 보고 웃기'],['방학식','내일부터 방학인 표정'],['고마움','1년 동안 고마웠다는 표정'],['내년에도','또 만나자고 손 흔들기'],['오늘','지금 제일 하고 싶은 말을 표정으로'],['10년 뒤','동창회에서 다시 만난 표정'],['하트','다 같이 손으로 하트 만들기'],['한 팀','1년을 함께 버틴 표정'],['편지','감동한 걸 숨기는 표정'],['박수','서로에게 박수 쳐 주기'],['끝인사','안 울려고 참는 표정'],['상 받는 날','이름이 불린 순간의 표정'],['단체 사진','다 같이 브이 하기'],['만세','드디어 해냈다는 표정'],['하이파이브','옆 사람과 손뼉 마주치기']]];
+const STORIES=[
+  [['시험 2주 전','"아직 시간 많아" 하는 표정'],['시험 전날','시간이 사라진 표정'],['시험 시작','처음 보는 문제를 만난 표정'],['시험 끝','모든 걸 잊은 후련한 표정']],
+  [['4교시','시계만 보는 표정'],['종소리','급식실로 달려가는 표정'],['급식 줄','내 차례만 기다리는 표정'],['첫입','세상을 다 가진 표정']],
+  [['사건 발생','내 볼펜이 사라진 표정'],['수사 시작','옆 사람을 의심하는 표정'],['범인 발견','"너였구나!" 하는 표정'],['사건 해결','내 주머니에서 나온 표정']],
+  [['이상한 소리','숨죽이고 듣는 표정'],['누구세요','천천히 뒤돌아보는 표정'],['으악','다 같이 소리 지르는 표정'],['알고 보니','선생님이었다는 걸 안 표정']],
+  [['연습생','땀 닦는 척하는 표정'],['데뷔 무대','카메라를 찾아 보는 표정'],['엔딩 요정','숨을 몰아쉬는 표정'],['1위 발표','놀라서 입을 막는 표정']],
+  [['평화로운 날','아무것도 모르는 표정'],['좀비 등장','한 명만 좀비 되기'],['도망','온 힘을 다해 달아나는 표정'],['모두 좀비','결국 다 같이 좀비 되기']],
+  [['뉴스 속보','진지한 앵커 표정'],['현장 연결','바람에 날아갈 듯한 기자 표정'],['목격자','"제가 다 봤어요" 하는 표정'],['방송 사고','웃음이 터져 버린 표정']],
+  [['평범한 날','하품하는 표정'],['변신','힘을 모으는 표정'],['영웅 등장','멋지게 착지한 표정'],['정체 들킴','절대 아닌 척하는 표정']],
+  [['선생님 역할','"조용히 하세요" 하는 표정'],['학생 역할','딴짓하다 들킨 표정'],['서로 칭찬','엄지를 들어 주기'],['제자리로','역시 내 자리가 좋다는 표정']],
+  [['기쁨','단축 수업 소식을 들은 표정'],['분노','내 간식이 사라진 표정'],['슬픔','일요일 밤의 표정'],['즐거움','금요일 종례의 표정']],
+  [['레드 카펫','손 흔드는 배우 표정'],['후보 발표','떨리지만 웃는 표정'],['수상 실패','괜찮은 척 박수 치는 표정'],['특별상','눈물의 수상 소감 표정']],
+  [['발사 준비','안전띠를 꽉 맨 표정'],['무중력','둥둥 떠다니는 표정'],['외계인','처음 보는 인사를 하는 표정'],['지구 도착','땅을 밟고 감동한 표정']],
+  [['고양이','아주 도도한 표정'],['강아지','간식을 본 표정'],['나무늘보','세상에서 제일 느린 표정'],['미어캣','다 같이 한곳을 보는 표정']],
+  [['레몬','너무 신 표정'],['떡볶이','안 매운 척하는 표정'],['뜨거운 어묵','호호 부는 표정'],['아이스크림','머리가 띵한 표정']],
+  [['다섯 살','장난감 사 달라는 표정'],['열다섯 살','다 귀찮은 표정'],['쉰 살','"나 때는 말이야" 하는 표정'],['백 살','그래도 같이 웃는 표정']],
+  [['후반 45분','숨죽이고 보는 표정'],['슛','공을 눈으로 따라가는 표정'],['골','두 팔을 번쩍 든 표정'],['우승','트로피를 들어 올리는 표정']]];
 
 /* 지금 상태. 어디에도 저장하지 않는다 */
-const S={id:1,shots:[null,null,null,null],names:'',date:'',to:'s',k:'',l:'',t:'',mine:false,mem:MEMS[0],cls:'우리 반',paper:'white',stamp:STAMPS[0],timer:5,sound:true,poses:POSES.map(p=>p[0]),demo:false};
+const S={id:1,shots:[null,null,null,null],names:'',date:'',to:'s',k:'',l:'',t:'',mine:false,mem:MEMS[0],cls:'우리 반',paper:'white',stamp:STAMPS[0],timer:5,sound:true,poses:[],mode:'pose',demo:false};
 const album=[];let ids=1,shotN=0;
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
@@ -952,6 +1008,10 @@ const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 /* 한 바퀴 다 나올 때까지 같은 것이 다시 나오지 않는다 */
 function next(k,list,cur){let b=bags[k];if(!b||!b.length){b=bags[k]=shuffle(list);if(b.length>1&&b.at(-1)===cur)b.unshift(b.pop())}return b.pop()}
+/* 이미 찍은 컷의 상황은 그대로 두고 나머지만 바꾼다 */
+let story=Math.random()<.5;
+function newPoses(){story=!story;const l=story?next('story',STORIES):POSES.map((x,i)=>next('pose'+i,x,S.poses[i]));S.poses=l.map((x,i)=>S.shots[i]?S.poses[i]||x:x)}
+newPoses();
 let lastK='';
 function kind(){let b=bags.kind;if(!b||!b.length)b=bags.kind=shuffle(KINDS);const i=Math.max(0,b.findIndex(x=>x!==lastK));return lastK=b.splice(i,1)[0]}
 const cut=(k,x)=>{const i=x.indexOf('|');return i<0?{k,l:'올해',t:x}:{k,l:x.slice(0,i),t:x.slice(i+1)}};
@@ -1070,7 +1130,10 @@ document.querySelectorAll('#steps button').forEach(b=>b.onclick=()=>go(b.dataset
 let stream=null,camN=0,facing='user',sel=-1,run=0,running=false,now=-1,fileFor=-1,ac=null;
 const video=$('video'),NTH=['첫','두','세','네'],HERE=INAPP||inClaude||EMBED;
 const say=t=>{if($('say').textContent!==t)$('say').textContent=t};
-const poseText=i=>S.poses[i][0]+': '+S.poses[i][1];
+const icon=n=>{const e=document.createElementNS('http://www.w3.org/2000/svg','svg'),u=document.createElementNS('http://www.w3.org/2000/svg','use');e.setAttribute('class','ic');e.setAttribute('aria-hidden','true');u.setAttribute('href','#i-'+n);e.append(u);return e};
+/* 아이콘 단추의 그림과 이름 바꾸기 */
+const face=(b,n,t)=>{b.replaceChildren(icon(n));b.title=t;b.setAttribute('aria-label',t)};
+const poseText=i=>S.mode==='free'?NTH[i]+' 번째 컷':S.poses[i][0]+': '+S.poses[i][1];
 async function camStart(again){
   camStop();const my=camN;
   if(native&&again!==true){ui();return}
@@ -1127,12 +1190,13 @@ function ui(){
   if(screen!=='shoot')return;
   const n=filled(),ed=sel>=0&&S.shots[sel],empty=S.shots.findIndex(x=>!x),full=n===4&&!ed&&!running;
   $('shoot').classList.toggle('full',full);
-  $('edit').hidden=!ed;$('editBox').hidden=!ed;$('camBox').hidden=$('pickRow').hidden=!!ed||full;$('again').hidden=!full;
+  $('edit').hidden=!ed;$('editBox').hidden=!ed;$('camBox').hidden=$('mode').hidden=!!ed||full;$('pose').hidden=!!ed||full||S.mode==='free';
+  document.querySelectorAll('#mode button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.m===S.mode);b.disabled=running});$('again').hidden=!full;
   $('cam0').hidden=!!stream||!!ed;video.hidden=!!ed;
   $('shut').textContent=running?'멈춤':'찰칵';
   $('flip').disabled=$('pose').disabled=$('album1').disabled=running;
   $('shoot').classList.toggle('native',native);
-  if(native)$('camMsg').textContent=HERE?(n?'넣었어요! 다음 사진도 넣어 주세요.':'여기서는 카메라 화면을 바로 보여 줄 수 없어요. 찍어 둔 사진을 넣어 주세요.'):n?'찍었어요! 다음 표정을 보고 또 찍어 주세요.':'카메라가 막혀 있어요. 휴대폰 카메라로 한 컷씩 찍어 주세요.';
+  if(native)$('camMsg').textContent=HERE?(n?'넣었어요! 다음 사진도 넣어 주세요.':'여기서는 카메라 화면을 바로 보여 줄 수 없어요. 찍어 둔 사진을 넣어 주세요.'):n?'찍었어요! 다음 컷도 찍어 주세요.':'카메라가 막혀 있어요. 휴대폰 카메라로 한 컷씩 찍어 주세요.';
   $('camOn').textContent=native&&empty>=0?NTH[empty]+(HERE?' 번째 사진 넣기':' 번째 컷 찍기'):'카메라 켜기';
   $('camNote').textContent=native?(HERE?'크롬이나 사파리에서 주소로 열면 화면을 보며 네 컷을 이어 찍을 수 있어요.':'휴대폰을 옆으로 눕혀 찍으면 사진 칸에 잘 맞아요.'):'찰칵을 누르면 네 컷을 이어서 찍어요.';
   $('retry').hidden=!native||HERE;
@@ -1142,11 +1206,12 @@ function ui(){
   else say(poseText(empty));
   const box=$('slots');box.replaceChildren();
   S.shots.forEach((p,i)=>{const b=document.createElement('button');b.type='button';
-    if(p){const cv=document.createElement('canvas');cv.width=full?600:250;cv.height=full?425:177;paint(cv.getContext('2d'),p,0,0,cv.width,cv.height);b.append(cv)}
+    if(p){const cv=document.createElement('canvas');cv.width=full?600:250;cv.height=full?425:177;paint(cv.getContext('2d'),p,0,0,cv.width,cv.height);
+      const d=document.createElement('div'),m=document.createElement('b');d.className='ph';m.className='fix';m.append(icon(i===sel?'ok':'turn'));d.append(cv,m);b.append(d)}
     else{const e=document.createElement('i');e.textContent=i+1;b.append(e)}
-    const s=document.createElement('span');s.textContent=i===sel?'보는 중':p?'고치기':S.poses[i][0];b.append(s);
+    if(S.mode!=='free'&&!full){const s=document.createElement('span');s.textContent=S.poses[i][0];b.append(s)}
     if(i===now||i===sel||(!running&&!ed&&i===empty))b.className='now';
-    b.setAttribute('aria-label',NTH[i]+' 번째 컷, '+(p?s.textContent:'빈칸. 누르면 사진첩에서 골라요'));
+    b.setAttribute('aria-label',NTH[i]+' 번째 컷, '+(p?i===sel?'고치기 끝내기':'고치기':'빈칸. 누르면 사진첩에서 골라요'));
     b.onclick=()=>{if(running)return;if(p)pick(i===sel?-1:i);else openFile(i)};
     box.append(b)});
   $('toWrite').hidden=n<4}
@@ -1164,12 +1229,15 @@ $('zoom').oninput=v=>{const p=S.shots[sel];if(!p)return;const r=crop(p,ASPECT);p
 $('retake').onclick=()=>{if(native){openCam(sel);return}S.shots[sel]=null;pick(-1);if(!stream)camStart()};
 $('swap').onclick=()=>openFile(sel);
 $('album1').onclick=()=>openFile(-1);
-$('pose').onclick=()=>{S.poses=POSES.map((l,i)=>S.shots[i]?S.poses[i]:next('pose'+i,l,S.poses[i]));ui()};
-$('again').onclick=()=>{const old={shots:S.shots,id:S.id};if(album.some(a=>a.id===S.id))S.id=++ids;S.shots=[null,null,null,null];pick(-1);camStart();toast('네 컷을 비웠어요','되돌리기',()=>{Object.assign(S,old);camStop();pick(-1)})};
+/* 누르면 화살표가 한 바퀴 돈다 */
+const whirl=b=>{b.classList.remove('go');void b.offsetWidth;b.classList.add('go')};
+$('pose').onclick=e=>{newPoses();ui();whirl(e.currentTarget)};
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;ui()});
+$('again').onclick=()=>{const old={shots:S.shots,id:S.id,poses:S.poses};if(album.some(a=>a.id===S.id))S.id=++ids;S.shots=[null,null,null,null];newPoses();pick(-1);camStart();toast('네 컷을 비웠어요','되돌리기',()=>{Object.assign(S,old);camStop();pick(-1)})};
 $('shut').onclick=shootAll;$('camOn').onclick=()=>native?openCam(S.shots.findIndex(x=>!x)):camStart();
 $('retry').onclick=()=>camStart(true);
 $('flip').onclick=()=>{facing=facing==='user'?'environment':'user';camStart()};
-$('snd').onclick=()=>{S.sound=!S.sound;$('snd').textContent=S.sound?'소리 켬':'소리 끔'};
+$('snd').onclick=()=>{S.sound=!S.sound;face($('snd'),S.sound?'on':'off',S.sound?'소리 끄기':'소리 켜기');toast(S.sound?'소리를 켰어요':'소리를 껐어요')};
 const timers=()=>document.querySelectorAll('#timer button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.t===S.timer));
 document.querySelectorAll('#timer button').forEach(b=>b.onclick=()=>{S.timer=+b.dataset.t;timers()});timers();
 $('toWrite').onclick=()=>go('write');
@@ -1222,7 +1290,7 @@ $('names').oninput=e=>{S.names=e.target.value;mini()};
 $('date').onchange=e=>{S.date=e.target.value||today();mini()};
 $('cls').oninput=e=>{S.cls=e.target.value;mini()};
 $('mem').oninput=e=>{S.mem=e.target.value;mini()};
-$('memNext').onclick=()=>{S.mem=next('mem',MEMS,S.mem);$('mem').value=S.mem;mini()};
+$('memNext').onclick=e=>{whirl(e.currentTarget);S.mem=next('mem',MEMS,S.mem);$('mem').value=S.mem;mini()};
 $('toDone').onclick=()=>go('done');
 let miniQ=0;
 function mini(){if(screen!=='write'||!WIDE.matches)return;cancelAnimationFrame(miniQ);miniQ=requestAnimationFrame(()=>{sheet($('mini'),S,false);fonts().then(()=>{if(screen==='write')sheet($('mini'),S,false)})})}
@@ -1250,7 +1318,7 @@ function showAlbum(){const on=screen==='start'&&album.length>0||screen==='done'&
 const fresh=()=>{S.id=++ids;Object.assign(S,draw(S.to),{mine:false})};
 $('turn').onclick=()=>{keep();S.to=TURN[S.to][1];fresh();go('write')};
 $('more').onclick=()=>{keep();fresh();go('write')};
-function newTeam(){for(let i=album.length;i--;)if(album[i].demo)album.splice(i,1);S.id=++ids;Object.assign(S,{shots:[null,null,null,null],names:'',k:'',l:'',t:'',mine:false,to:'s',demo:false})}
+function newTeam(){for(let i=album.length;i--;)if(album[i].demo)album.splice(i,1);S.id=++ids;Object.assign(S,{shots:[null,null,null,null],names:'',k:'',l:'',t:'',mine:false,to:'s',demo:false});newPoses()}
 $('team').onclick=()=>{keep();newTeam();go('shoot');camStart()};
 
 let dl=null;if(inClaude)self.claude.use('downloads').then(x=>dl=x).catch(()=>{});
@@ -1259,7 +1327,7 @@ const asFile=(b,n)=>new File([b],n,{type:'image/jpeg'});
 if(!inClaude&&okShare([asFile(new Uint8Array(1),'a.jpg')]))$('send').hidden=false;
 if(!inClaude&&!EMBED&&WIDE.matches)$('prt').hidden=false;
 function down(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000)}
-async function busy(b,fn,fail){const t=b.textContent;b.disabled=true;try{await fn()}catch(e){if(!(e&&(e.name==='AbortError'||e.code==='declined'))){if(fail)await fail(e)}}finally{b.disabled=false;b.textContent=t}}
+async function busy(b,fn,fail){const t=[...b.childNodes];b.disabled=true;try{await fn()}catch(e){if(!(e&&(e.name==='AbortError'||e.code==='declined'))){if(fail)await fail(e)}}finally{b.disabled=false;b.replaceChildren(...t)}}
 async function longPress(){await fonts();const b=await keep().blob,i=$('longImg');if(i.src)URL.revokeObjectURL(i.src);i.src=URL.createObjectURL(b);$('long').hidden=false;$('long').scrollIntoView({block:'nearest'})}
 const NOSAVE='이 앱에서는 저장할 수 없어요. 크롬이나 사파리로 열어 주세요.';
 const failOne=async e=>{toast(e&&e.code==='host_unavailable'?NOSAVE:'저장하지 못했어요. 아래 사진을 길게 눌러 보세요.');await longPress()};
@@ -1298,9 +1366,9 @@ $('all').onclick=e=>busy(e.currentTarget,async()=>{
   else down(await zip(list),zn);
   album.forEach(a=>a.saved=true);toast(list.length+'장을 저장했어요')},e=>toast(e&&e.code==='host_unavailable'?NOSAVE:'모두 저장하지 못했어요. 한 장씩 저장해 주세요.'));
 let sure=0;
-$('wipe').onclick=e=>{const b=e.currentTarget;if(!sure){sure=setTimeout(()=>{sure=0;b.textContent='모두 지우기'},3000);b.textContent='한 번 더 누르면 지워요';return}
-  clearTimeout(sure);sure=0;b.textContent='모두 지우기';
-  album.length=0;Object.assign(S,{id:++ids,shots:[null,null,null,null],names:'',date:today(),cls:'우리 반',mem:MEMS[0],paper:'white',stamp:STAMPS[0],to:'s',k:'',l:'',t:'',mine:false,demo:false});
+$('wipe').onclick=e=>{const b=e.currentTarget;if(!sure){sure=setTimeout(()=>{sure=0;b.classList.remove('sure')},3000);b.classList.add('sure');toast('한 번 더 누르면 모두 지워요');return}
+  clearTimeout(sure);sure=0;b.classList.remove('sure');
+  album.length=0;Object.assign(S,{id:++ids,shots:[null,null,null,null],names:'',date:today(),cls:'우리 반',mem:MEMS[0],paper:'white',stamp:STAMPS[0],to:'s',k:'',l:'',t:'',mine:false,demo:false});newPoses();
   const i=$('longImg');if(i.src){URL.revokeObjectURL(i.src);i.removeAttribute('src')}$('printImg').removeAttribute('src');out.width=1200;$('mini').width=900;go('start');toast('모두 지웠어요')};
 addEventListener('beforeunload',e=>{if(album.some(a=>!a.saved&&!a.demo)||(!S.demo&&filled()&&!album.some(a=>a.id===S.id))){e.preventDefault();e.returnValue=''}});
 
@@ -1326,7 +1394,7 @@ const over=()=>S.demo||album.some(a=>a.id===S.id);
 $('goShoot').onclick=()=>{if(over())newTeam();go('shoot');if(filled()<4)camStart()};
 $('goAlbum').onclick=()=>{if(over())newTeam();openFile(-1)};
 $('home').onclick=()=>go('start');
-const fsb=$('fs');if(!document.fullscreenEnabled)fsb.remove();else{fsb.onclick=()=>{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p&&p.catch(()=>toast('여기서는 전체 화면을 쓸 수 없어요'))};document.addEventListener('fullscreenchange',()=>fsb.textContent=document.fullscreenElement?'최소화':'전체 화면')}
+const fsb=$('fs');if(!document.fullscreenEnabled)fsb.remove();else{fsb.onclick=()=>{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p&&p.catch(()=>toast('여기서는 전체 화면을 쓸 수 없어요'))};document.addEventListener('fullscreenchange',()=>document.fullscreenElement?face(fsb,'small','최소화'):face(fsb,'full','전체 화면'))}
 if(EMBED&&!INAPP){$('inapp').hidden=false;$('inapp').firstElementChild.textContent='미리보기로 열려 있어요. 카메라와 저장은 크롬이나 사파리에서 주소로 열어야 돼요.';$('inapp').lastElementChild.hidden=true}
 if(INAPP){$('inapp').hidden=false;const u=location.href;
   $('openOut').onclick=()=>{if(/KAKAOTALK/i.test(UA))location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(u);else if(/Android/i.test(UA))location.href='intent://'+u.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end';else toast('오른쪽 위 메뉴에서 브라우저로 열기를 눌러 주세요')};
@@ -1334,7 +1402,7 @@ if(INAPP){$('inapp').hidden=false;const u=location.href;
 addEventListener('resize',()=>{if(screen==='shoot'&&sel>=0)editDraw();if(screen==='write')grow();mini()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running){stopRun();ui()}});
 addEventListener('pagehide',camStop);
-self.__T={get native(){return native},S,album,fit,ITEMS,KINDS,POSES,MEMS,sheet,zip};
+self.__T={get native(){return native},S,album,fit,ITEMS,KINDS,POSES,STORIES,MEMS,sheet,zip};
 }
 </script>
 </body>
