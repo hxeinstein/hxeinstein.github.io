@@ -53,6 +53,9 @@ main{flex:1}
 <body>
 <!-- 아이콘 -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 5.5L4.5 12l6.5 6.5"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11.5L12 4l8.5 7.5M6 9.5V20h12V9.5M10 20v-6h4v6"/></symbol>
+<symbol id="i-qr" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5M20 14v6h-6M20 14h-.5"/></symbol>
 <symbol id="i-turn" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></symbol>
 <symbol id="i-album" viewBox="0 0 24 24"><path d="M3 4.5h18v15H3zM3.5 17l5-5 4 4 3-3 5 4.5"/><circle cx="8.3" cy="9" r="1.5"/></symbol>
 <symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11.5H3z"/><circle cx="12" cy="13.3" r="3.5"/></symbol>
@@ -77,61 +80,45 @@ main{flex:1}
 
 <style>
 #bar{display:flex;gap:8px;justify-content:flex-end;min-height:44px}
+#bar.first{min-height:0}
 #bar button{min-height:44px;padding:6px 12px;font-size:15px}
-#bar .home{margin-right:auto;border:0;padding-left:0;font:800 20px/1 var(--doc)}
+#bar{align-items:center;margin-bottom:12px}#bar.first{margin-bottom:0}#bar.first #back{display:none}
+#bar #back{width:44px;padding:0;border:0;margin-left:-10px}
+#logo{margin-right:auto;font:800 20px/1 var(--doc)}#bar.first #logo,#bar.first #home{display:none}
+#bar #home{width:46px;padding:0}
 #bar #fs{display:none;width:46px;padding:0}
-#steps{display:grid;grid-template-columns:repeat(3,1fr);border:1.5px solid var(--ink);margin:12px 0 18px}
-#steps button{border:0;border-right:1px solid var(--ink);min-height:44px;padding:4px;font:700 16px/1.2 var(--doc)}
-#steps button:last-child{border-right:0}
-#steps button[aria-current]{background:var(--ink);color:#fff}
 #inapp{border:1.5px solid var(--ink);background:var(--mark);padding:12px 14px;margin:10px 0 8px;font-size:15px}
 #inapp .row{margin-top:8px}
 </style>
 <header>
-<div id="bar">
-<button class="home" id="home" type="button" hidden>생기부네컷</button>
-<button id="demo" type="button">예시로 체험하기</button>
+<div id="bar" class="first">
+<button class="ib" id="back" type="button" aria-label="뒤로" title="뒤로"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
+<b id="logo">생기부네컷</b>
+<button class="ib" id="home" type="button" aria-label="홈으로" title="홈으로"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></button>
 <button class="ib" id="fs" type="button" aria-label="전체 화면" title="전체 화면"><svg class="ic" aria-hidden="true"><use href="#i-full"/></svg></button>
 </div>
 <div id="inapp" hidden>
 <p>앱 안에서 열려 있어요. 카메라와 저장이 잘 되게 크롬이나 사파리로 열어 주세요.</p>
 <div class="row"><button id="openOut" type="button">다른 브라우저로 열기</button><button class="ib" id="copyUrl" type="button" aria-label="주소 복사" title="주소 복사"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
 </div>
-<nav id="steps" aria-label="순서" hidden>
-<button type="button" data-go="shoot">사진</button>
-<button type="button" data-go="write">한마디</button>
-<button type="button" data-go="done">저장</button>
-</nav>
 </header>
 
 <style>
 #start h1{font:800 clamp(46px,14vw,66px)/1.05 var(--doc);text-align:center;margin-top:4px}
 #start .lead{text-align:center;font:700 17px/1.45 var(--doc);margin-top:10px}
-#start .pic{display:grid;place-items:center;padding:22px 0 36px}
+#start .pic{display:grid;place-items:center;padding:24px 0 32px}
 #sampleBtn{position:relative;padding:0;border:0;background:none;min-height:0;width:clamp(200px,calc((100dvh - 320px)*.667),min(82vw,340px));transform:rotate(-2.5deg)}
 #sample{display:block;width:100%;height:auto;outline:1.5px solid var(--ink);box-shadow:9px 9px 0 var(--mark)}
-#tap{position:absolute;right:-12px;bottom:-24px;background:var(--ink);color:#fff;padding:5px 11px;font-size:14px;line-height:1.4;transform:rotate(4deg)}
-#start .acts{display:grid;grid-template-columns:1fr 64px;gap:10px}
-#start .acts button{min-height:58px;width:100%}
-#start .form{margin-top:18px;font-size:15px;line-height:1.5}
-#start dd{padding:8px 12px}
+#start .acts button{min-height:62px;width:100%;font-size:21px}
 </style>
 <main>
 <section id="start">
 <div class="words"><h1 tabindex="-1">생기부네컷</h1>
 <p class="lead">진짜 생기부에는 못 쓴 말, 네컷에 남겨요</p></div>
-<div class="pic"><button id="sampleBtn" type="button" aria-label="완성된 사진 예시. 누르면 다른 문구가 나와요"><canvas id="sample" width="900" height="1350"></canvas><span id="tap" aria-hidden="true">눌러 보세요</span></button></div>
+<div class="pic"><button id="sampleBtn" type="button" aria-label="완성된 사진 예시. 누르면 다른 문구가 나와요"><canvas id="sample" width="900" height="1350"></canvas></button></div>
 <div class="acts">
-<button class="main" id="goShoot" type="button">네컷 찍기</button>
-<button class="ib" id="goAlbum" type="button" aria-label="사진첩에서 고르기" title="사진첩에서 고르기"><svg class="ic" aria-hidden="true"><use href="#i-album"/></svg></button>
+<button class="main" id="goShoot" type="button">추억 기재하기</button>
 </div>
-<dl class="form">
-<dt>촬영</dt><dd>컷마다 재미있는 상황을 알려 줌. 그냥 찍어도 됨.</dd>
-<dt>글쓰기</dt><dd>한 번 누르면 생기부 말투의 웃긴 한마디가 나옴.</dd>
-<dt>바꿔 쓰기</dt><dd>학생이 선생님께도 한 장 써 드릴 수 있음.</dd>
-<dt>이어 찍기</dt><dd>여러 팀을 이어 찍고 한꺼번에 저장함.</dd>
-<dt>개인정보</dt><dd>로그인이 없고, 사진은 이 기기 밖으로 나가지 않음.</dd>
-</dl>
 </section>
 
 <style>
@@ -147,7 +134,8 @@ main{flex:1}
 #mode{margin-bottom:10px}
 #sayBox{position:relative;margin-bottom:14px}
 #pose{position:absolute;right:2px;bottom:2px;top:0;width:52px;min-height:0;border:0;background:none}
-#say{border:2px solid var(--ink);border-top:0;background:var(--mark);padding:8px 54px;min-height:64px;display:grid;place-items:center;text-align:center;font:700 clamp(17px,1.9vw,25px)/1.35 var(--doc);text-wrap:balance}
+#say{border:2px solid var(--ink);border-top:0;background:var(--mark);padding:8px 50px;min-height:64px;display:grid;place-items:center;text-align:center;font:700 clamp(17px,1.9vw,25px)/1.35 var(--doc);text-wrap:balance}
+#say span span{display:inline-block}
 #slots{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--ink);border:1.5px solid var(--ink)}
 #slots button{border:0;padding:0;min-height:0;display:flex;flex-direction:column;font-size:13px}
 .full #view{display:none}
@@ -195,8 +183,8 @@ main{flex:1}
 <div>
 <div id="camBox">
 <div id="timeRow"><div class="seg" id="timer" role="group" aria-label="타이머"><button type="button" data-t="3">3초</button><button type="button" data-t="5">5초</button><button type="button" data-t="10">10초</button></div><button class="ib" id="snd" type="button" aria-label="소리 끄기" title="소리 끄기"><svg class="ic" aria-hidden="true"><use href="#i-on"/></svg></button></div>
-<div id="shootBar"><button class="ib" id="album1" type="button" aria-label="사진첩에서 고르기" title="사진첩에서 고르기"><svg class="ic" aria-hidden="true"><use href="#i-album"/></svg><span>사진첩에서 고르기</span></button><button id="shut" type="button">찰칵</button><button class="ib" id="flip" type="button" aria-label="카메라 앞뒤 바꾸기" title="카메라 앞뒤 바꾸기"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg></button></div>
-<p class="note" id="camNote">찰칵을 누르면 네 컷을 이어서 찍어요.</p>
+<div id="shootBar"><button class="ib" id="album1" type="button" aria-label="사진첩에서 고르기" title="사진첩에서 고르기"><svg class="ic" aria-hidden="true"><use href="#i-album"/></svg><span>사진첩에서 고르기</span></button><button id="shut" type="button">기록</button><button class="ib" id="flip" type="button" aria-label="카메라 앞뒤 바꾸기" title="카메라 앞뒤 바꾸기"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg></button></div>
+<p class="note" id="camNote">기록을 누르면 네 컷을 이어서 찍어요.</p>
 <button id="retry" type="button" hidden>카메라 다시 켜 보기</button>
 </div>
 <div id="editBox" hidden>
@@ -261,17 +249,25 @@ main{flex:1}
 #papers button{padding:0;min-height:46px}
 #papers button[aria-pressed=true]{box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 5px var(--ink);border-width:3px}
 #papers button[data-k=black][aria-pressed=true]{box-shadow:inset 0 0 0 3px #fff}
-#stamps button{color:var(--red);font:700 16px/1.2 var(--doc)}
+#stamps{display:flex;border:1.5px solid var(--ink)}
+#stampT{flex:1;display:grid;place-items:center;color:var(--red);font:700 20px/1.2 var(--doc);padding-left:54px}
+#stamps button{border:0;min-height:50px}
 #done .stack{gap:14px}
 #done h3{font:700 16px/1.3 var(--doc);margin-bottom:6px}
 #done .row{gap:10px}
+#gone{text-align:center;margin-top:-6px;text-wrap:balance}
+#send{min-height:58px;font-size:17px}
+#qr{min-height:58px;font-size:17px}#save,#send{white-space:nowrap;padding-left:8px;padding-right:8px}
+#qrBox{margin:auto;width:min(92vw,420px);max-height:94dvh;overflow:auto;border:2px solid var(--ink);background:#fff;color:var(--ink);padding:20px;text-align:center}
+#qrBox::backdrop{background:rgba(0,0,0,.6)}
+#qrBox h2{font:800 24px/1.3 var(--doc)}#qrCv{display:block;width:min(100%,56dvh);height:auto;margin:8px auto 0;image-rendering:pixelated}#qrCv[hidden]{display:none}
+#qrSay{font-weight:700;font-size:17px;line-height:1.5;margin:10px 0;text-wrap:balance}#qrX{width:100%;margin-top:14px}
+#get h1:focus{outline:none}#get{text-align:center;max-width:440px;margin:0 auto}#get h1{font:800 40px/1.1 var(--doc);margin:8px 0 14px}
+#getSay{font-weight:700;font-size:17px;line-height:1.55;text-wrap:balance}#getBar{width:100%;height:14px;margin-top:18px;accent-color:var(--ink)}
+#getAgain{width:100%;margin-top:18px}#getBox{margin-top:16px}#getSave{width:100%;min-height:58px}#getBox .note{margin:10px 0}
+#getImg{display:block;width:100%;outline:1.5px solid var(--ink);-webkit-touch-callout:default}
 #long{border:1.5px solid var(--ink);padding:14px;text-align:center}
 #long img{display:block;width:100%;margin-top:10px;-webkit-touch-callout:default}
-#album{margin-top:26px;border:1.5px solid var(--ink);padding:14px}
-#albList{display:flex;gap:10px;overflow-x:auto;padding:10px 2px 12px}
-#albList img{flex:none;width:74px;height:111px;outline:1px solid var(--ink)}
-#album .note{margin-top:10px}
-#wipe.sure{background:var(--red);border-color:var(--red);color:#fff}
 </style>
 <section id="done" hidden>
 <h2 tabindex="-1" class="sr">저장</h2>
@@ -279,21 +275,32 @@ main{flex:1}
 <canvas id="out" width="1200" height="1800" role="img" aria-label="완성된 사진"></canvas>
 <div class="stack">
 <div><h3>종이</h3><div id="papers" role="group" aria-label="종이 색"></div></div>
-<div><h3>도장</h3><div class="seg" id="stamps" role="group" aria-label="도장 문구"></div></div>
-<div class="row"><button class="main it" id="save" type="button"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>사진 저장</button><button class="ib" id="send" type="button" aria-label="보내기" title="보내기" hidden><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button><button class="ib" id="prt" type="button" aria-label="인쇄하기" title="인쇄하기" hidden><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg></button><button class="ib" id="hold" type="button" aria-label="저장이 안 되나요?" title="저장이 안 되나요?"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg></button></div>
+<div><h3>도장</h3><div id="stamps"><span id="stampT" aria-live="polite"></span><button class="ib" id="stampNext" type="button" aria-label="다른 도장으로 바꾸기" title="다른 도장으로 바꾸기"><svg class="ic" aria-hidden="true"><use href="#i-turn"/></svg></button></div></div>
+<div class="row"><button class="main it" id="save" type="button"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>사진 저장</button><button class="it" id="send" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg>보내기</button><button class="ib" id="prt" type="button" aria-label="인쇄하기" title="인쇄하기" hidden><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg></button><button class="ib" id="hold" type="button" aria-label="저장이 안 되나요?" title="저장이 안 되나요?"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg></button></div>
+<button class="it" id="qr" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-qr"/></svg>QR로 받기</button>
 <button id="turn" type="button"></button>
-<div class="row"><button class="it" id="more" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>한 장 더</button><button class="it" id="team" type="button"><svg class="ic" aria-hidden="true"><use href="#i-team"/></svg>다음 팀</button></div>
+<button class="it" id="end" type="button"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>홈으로</button>
+<p class="note" id="gone">홈으로 가면 사진이 바로 지워져요. 그 전에 저장하거나 받아 가 주세요.</p>
 <div id="long" hidden><p>아래 사진을 길게 눌러 저장해 주세요.</p><img id="longImg" alt="완성된 사진"></div>
 </div>
 </div>
 </section>
 
-<section id="album" hidden>
-<h2 id="albT"></h2>
-<div id="albList"></div>
-<div class="row"><button class="it" id="all" type="button"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>모두 저장</button><button class="ib" id="wipe" type="button" aria-label="모두 지우기" title="모두 지우기"><svg class="ic" aria-hidden="true"><use href="#i-bin"/></svg></button></div>
-<p class="note">이 화면을 닫으면 사라져요. 끝나기 전에 모두 저장해 주세요.</p>
+<section id="get" hidden>
+<h1 tabindex="-1">생기부네컷</h1>
+<p id="getSay" role="status"></p>
+<progress id="getBar" max="1" value="0" aria-label="받은 만큼"></progress>
+<button id="getAgain" type="button" hidden>다시 받기</button>
+<div id="getBox" hidden><button class="main it" id="getSave" type="button"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>사진 저장</button><p class="note">사진을 길게 눌러도 저장할 수 있어요.</p><img id="getImg" alt="받은 네컷 사진"></div>
 </section>
+<dialog id="qrBox" aria-labelledby="qrT">
+<h2 id="qrT">QR로 받기</h2>
+<canvas id="qrCv" width="1" height="1" role="img" aria-label="사진을 받는 QR코드" hidden></canvas>
+<p id="qrSay" role="status"></p>
+<p class="note">사진은 이 기기에서 휴대폰으로 바로 가요. 다 받을 때까지 이 창을 켜 두세요.</p>
+<button id="qrX" type="button">닫기</button>
+</dialog>
+
 </main>
 
 <style>
@@ -308,11 +315,10 @@ body{background:var(--desk)}
 #app{max-width:1080px;margin:24px auto;min-height:calc(100dvh - 48px);background:#fff;border:1.5px solid var(--ink);padding:18px 36px 24px}
 #bar #fs{display:grid}
 .cols{display:grid;grid-template-columns:1.25fr 1fr;gap:36px;align-items:start}
-#start:not([hidden]){display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto auto;column-gap:48px}
+#start:not([hidden]){display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;column-gap:48px}
 #start .words{align-self:end}#start h1,#start .lead{text-align:left}#start .lead{font-size:21px;margin-top:14px}
 #start .acts{margin-top:26px}
-#start .form{align-self:start;margin-top:20px}
-#start .pic{grid-column:2;grid-row:1/4;padding:26px 0 30px}
+#start .pic{grid-column:2;grid-row:1/3;padding:26px 0 30px}
 #sampleBtn{width:min(94%,calc((100dvh - 200px)*.667))}
 #mini{display:block;width:min(100%,max(300px,(100dvh - 176px)*.667));margin:0 auto;height:auto;outline:1px solid var(--ink);position:sticky;top:20px}
 #write .cols{grid-template-columns:1.2fr .95fr}
@@ -324,7 +330,7 @@ body{background:var(--desk)}
 }
 @media print{@page{size:4in 6in;margin:0}body{background:#fff}#app,#toast{display:none!important}#printImg{display:block;width:100vw;height:auto}}
 </style>
-<footer><span>사진과 글은 어디에도 보내거나 남기지 않아요.</span> <span>글꼴은 구글 글꼴에서 불러와요.</span><br><span>이름 대신 별명을 써도 좋아요.</span> <span>학생 사진을 나눌 때는 학교 개인정보 지침을 따라 주세요.</span><br>과하개쌤 · Instagram <a href="https://www.instagram.com/too.much.science" target="_blank" rel="noopener">@too.much.science</a></footer>
+<footer>과하개쌤 · Instagram <a href="https://www.instagram.com/too.much.science" target="_blank" rel="noopener">@too.much.science</a></footer>
 </div>
 <div id="toast" role="status" hidden><span></span><button type="button" hidden></button></div>
 <input id="file" type="file" accept="image/*" multiple hidden>
@@ -965,36 +971,44 @@ const ITEMS={
 /* 일곱 번 뽑는 동안 여섯 항목이 모두 나온다 */
 const KINDS=['skill','skill','opin','dream','award','cert','book'];
 const PAPERS=[['white','흰색','#ffffff'],['black','검은색','#161616'],['pink','분홍','#f7cdd6'],['yellow','노랑','#f7e796'],['green','연두','#cfe8ba'],['sky','하늘','#cbe3f0'],['purple','보라','#ddd0f0']];
-const STAMPS=['영구 보존','추억 인증','참 즐거웠음'];
+/* 도장: 항목마다 첫 번째가 기본이고, 화살표를 누르면 같은 항목의 다른 도장이 나온다. | 에서 줄을 바꾼다 */
+const STAMPS={
+  skill:['과장|없음','기재요령|위반','추억|이수','관찰|완료','사실만|적음','정정|불가'],
+  opin:['글자 수|초과','담임도|웃음','반려|너무 웃김','누가 봐도|본인','칭찬|맞음','정정|불가'],
+  dream:['꿈은|변경 가능','생기부|마감','진로 상담|완료','미래|확정','이미|이룬 듯','응원|이수'],
+  award:['상품은|없음','전교생|인정','만장일치|통과','기재요령|위반','수상|확정','트로피|품절'],
+  cert:['평생|유효','갱신|불필요','실기|통과','재발급|불가','담임도|탐냄','발급|완료'],
+  book:['읽은 척|인정','완독|의심','독후감|면제','반납|안 함','담임도|읽음','정정|불가']};
+const stampOf=o=>{const l=STAMPS[o.k]||STAMPS.opin;return l.includes(o.stamp)?o.stamp:l[0]};
 const MEMS=['함께라서 즐거운 한 해였음','다시 만나도 또 같은 반 하고 싶음','웃음 출석률 100%를 달성함','매일이 단체 사진 같았음','이 얼굴들을 오래 기억하겠음','다투고도 다음 날 또 웃었음','지각은 있어도 후회는 없음','추억 이수 시간을 모두 채움','별일 없는 날도 재미있게 보냄','1년 치 웃음을 다 써 버림','떠들썩했지만 참 따뜻했음','10년 뒤에도 할 얘기가 많음','서로의 흑역사를 잘 보관하겠음','아무 날도 아닌 날이 제일 좋았음','끝까지 한 명도 안 빠지고 웃음'];
 /* 상황 추천. POSES는 네 컷에 1년이 담기게 처음, 봄·여름, 가을·겨울, 마무리에서 하나씩 뽑고,
    STORIES는 네 컷이 한 이야기로 이어진다. 바꿀 때마다 둘이 번갈아 나온다 */
 const POSES=[
-  [['3월 첫날','아직 서로 어색한 표정'],['첫인사','잘 부탁한다고 말하는 표정'],['자리 뽑기','제일 좋은 자리를 뽑은 표정'],['이름 외우기','"이름이 뭐였더라?" 하는 표정'],['첫 수업','모르는데 고개를 끄덕이는 표정'],['자기소개','할 말이 다 떨어진 표정'],['새 짝꿍','반가운데 안 그런 척하는 표정'],['개학 날','방학이 끝난 걸 깨달은 표정'],['첫 급식','맛있어서 눈이 커진 표정'],['반 배정','친한 친구와 같은 반이 된 표정'],['새 교과서','두께를 보고 놀란 표정'],['월요일','몸만 학교에 온 표정'],['뒷문','늦어서 살금살금 들어오는 표정'],['반장 선거','나를 뽑아 달라는 표정'],['동아리','"여기다!" 하고 가리키는 표정']],
+  [['3월 첫날','아직 서로 어색한 표정'],['첫인사','잘 부탁한다고 말하는 표정'],['자리 뽑기','제일 좋은 자리를 뽑은 표정'],['이름 외우기','"이름이 뭐였더라?" 하는 표정'],['첫 수업','아는 척 끄덕이는 표정'],['자기소개','할 말이 다 떨어진 표정'],['새 짝꿍','반가운데 안 그런 척하는 표정'],['개학 날','방학이 끝난 걸 깨달은 표정'],['첫 급식','맛있어서 눈이 커진 표정'],['반 배정','단짝과 같은 반이 된 표정'],['새 교과서','두께를 보고 놀란 표정'],['월요일','몸만 학교에 온 표정'],['체육 뒤','땀범벅으로 돌아온 표정'],['반장 선거','나를 뽑아 달라는 표정'],['동아리','"여기다!" 하고 가리키는 표정']],
   [['급식 시간','최고의 메뉴가 나온 표정'],['체육대회','우리 반이 이긴 표정'],['5교시','눈은 떴지만 자는 표정'],['소풍날','버스 맨 뒷자리 표정'],['숙제 검사','집에 두고 온 걸 안 표정'],['비 오는 날','체육이 취소된 표정'],['줄다리기','온 힘을 다해 당기는 표정'],['수학여행','밤새우기로 약속한 표정'],['발표 시간','제발 나만 아니길 비는 표정'],['매점 앞','마지막 빵을 발견한 표정'],['에어컨','드디어 켜진 순간의 표정'],['쉬는 시간','10분이 1분 같은 표정'],['벌 등장','교실에 벌이 들어온 표정'],['피구','공이 나에게 날아오는 표정'],['여름방학','내일부터 늦잠 자는 표정']],
-  [['시험 끝','종이 울린 순간의 표정'],['시험 직전','하나도 모르겠는 표정'],['축제 날','무대에 오른 표정'],['첫눈','다 같이 창밖을 보는 표정'],['바꿔 하기','옆 사람 흉내 내는 표정'],['종례 시간','"한마디만 더"를 들은 표정'],['단축 수업','일찍 끝난다는 말을 들은 표정'],['가을 하늘','같은 곳을 올려다보는 표정'],['붕어빵','머리부터 먹을지 고민하는 표정'],['추운 교실','다 같이 오들오들 떠는 표정'],['합창 대회','가장 높은 음을 내는 표정'],['정전','갑자기 불이 꺼진 표정'],['간식 시간','하나 남은 걸 본 표정'],['웃음 참기','절대 웃으면 안 되는 표정'],['몰래 장난','아무 일 없는 척하는 표정']],
-  [['마지막 컷','카메라 말고 서로 보고 웃기'],['방학식','내일부터 방학인 표정'],['고마움','1년 동안 고마웠다는 표정'],['내년에도','또 만나자고 손 흔들기'],['오늘','지금 제일 하고 싶은 말을 표정으로'],['10년 뒤','동창회에서 다시 만난 표정'],['하트','다 같이 손으로 하트 만들기'],['한 팀','1년을 함께 버틴 표정'],['편지','감동한 걸 숨기는 표정'],['박수','서로에게 박수 쳐 주기'],['끝인사','안 울려고 참는 표정'],['상 받는 날','이름이 불린 순간의 표정'],['단체 사진','다 같이 브이 하기'],['만세','드디어 해냈다는 표정'],['하이파이브','옆 사람과 손뼉 마주치기']]];
+  [['시험 끝','종이 울린 순간의 표정'],['시험 직전','하나도 모르겠는 표정'],['축제 날','무대에 오른 표정'],['첫눈','다 같이 창밖을 보는 표정'],['짝꿍 흉내','옆 사람 흉내 내는 표정'],['종례 시간','"한마디만 더"를 들은 표정'],['단축 수업','일찍 끝난다는 말을 들은 표정'],['운동장','다 같이 하늘을 보는 표정'],['가정통신문','가방에서 구겨진 채 찾은 표정'],['추운 교실','다 같이 오들오들 떠는 표정'],['합창 대회','가장 높은 음을 내는 표정'],['교실 정전','수업 중에 불이 꺼진 표정'],['간식 시간','하나 남은 걸 본 표정'],['조용한 교실','절대 웃으면 안 되는 표정'],['선생님 등장','장난 안 친 척하는 표정']],
+  [['마지막 컷','카메라 말고 서로 보고 웃기'],['방학식','내일부터 방학인 표정'],['고마움','1년 동안 고마웠다는 표정'],['내년에도','또 만나자고 손 흔들기'],['오늘','하고 싶은 말을 표정으로'],['10년 뒤','동창회에서 다시 만난 표정'],['졸업 앨범','다 같이 손으로 하트 만들기'],['우리 반','1년을 함께 버틴 표정'],['롤링 페이퍼','감동한 걸 숨기는 표정'],['칭찬 시간','서로에게 박수 쳐 주기'],['마지막 종례','안 울려고 참는 표정'],['상 받는 날','이름이 불린 순간의 표정'],['단체 사진','다 같이 브이 하기'],['종업식','드디어 해냈다는 표정'],['반 구호','옆 사람과 손뼉 마주치기']]];
 const STORIES=[
   [['시험 2주 전','"아직 시간 많아" 하는 표정'],['시험 전날','시간이 사라진 표정'],['시험 시작','처음 보는 문제를 만난 표정'],['시험 끝','모든 걸 잊은 후련한 표정']],
   [['4교시','시계만 보는 표정'],['종소리','급식실로 달려가는 표정'],['급식 줄','내 차례만 기다리는 표정'],['첫입','세상을 다 가진 표정']],
-  [['사건 발생','내 볼펜이 사라진 표정'],['수사 시작','옆 사람을 의심하는 표정'],['범인 발견','"너였구나!" 하는 표정'],['사건 해결','내 주머니에서 나온 표정']],
-  [['이상한 소리','숨죽이고 듣는 표정'],['누구세요','천천히 뒤돌아보는 표정'],['으악','다 같이 소리 지르는 표정'],['알고 보니','선생님이었다는 걸 안 표정']],
-  [['연습생','땀 닦는 척하는 표정'],['데뷔 무대','카메라를 찾아 보는 표정'],['엔딩 요정','숨을 몰아쉬는 표정'],['1위 발표','놀라서 입을 막는 표정']],
-  [['평화로운 날','아무것도 모르는 표정'],['좀비 등장','한 명만 좀비 되기'],['도망','온 힘을 다해 달아나는 표정'],['모두 좀비','결국 다 같이 좀비 되기']],
-  [['뉴스 속보','진지한 앵커 표정'],['현장 연결','바람에 날아갈 듯한 기자 표정'],['목격자','"제가 다 봤어요" 하는 표정'],['방송 사고','웃음이 터져 버린 표정']],
-  [['평범한 날','하품하는 표정'],['변신','힘을 모으는 표정'],['영웅 등장','멋지게 착지한 표정'],['정체 들킴','절대 아닌 척하는 표정']],
+  [['볼펜 실종','내 볼펜이 사라진 표정'],['수사 시작','옆 사람을 의심하는 표정'],['범인 발견','"너였구나!" 하는 표정'],['사건 해결','내 필통에서 나온 표정']],
+  [['빈 교실','이상한 소리를 들은 표정'],['복도 발소리','천천히 뒤돌아보는 표정'],['문이 열림','다 같이 소리 지르는 표정'],['알고 보니','선생님이었다는 걸 안 표정']],
   [['선생님 역할','"조용히 하세요" 하는 표정'],['학생 역할','딴짓하다 들킨 표정'],['서로 칭찬','엄지를 들어 주기'],['제자리로','역시 내 자리가 좋다는 표정']],
-  [['기쁨','단축 수업 소식을 들은 표정'],['분노','내 간식이 사라진 표정'],['슬픔','일요일 밤의 표정'],['즐거움','금요일 종례의 표정']],
-  [['레드 카펫','손 흔드는 배우 표정'],['후보 발표','떨리지만 웃는 표정'],['수상 실패','괜찮은 척 박수 치는 표정'],['특별상','눈물의 수상 소감 표정']],
-  [['발사 준비','안전띠를 꽉 맨 표정'],['무중력','둥둥 떠다니는 표정'],['외계인','처음 보는 인사를 하는 표정'],['지구 도착','땅을 밟고 감동한 표정']],
-  [['고양이','아주 도도한 표정'],['강아지','간식을 본 표정'],['나무늘보','세상에서 제일 느린 표정'],['미어캣','다 같이 한곳을 보는 표정']],
-  [['레몬','너무 신 표정'],['떡볶이','안 매운 척하는 표정'],['뜨거운 어묵','호호 부는 표정'],['아이스크림','머리가 띵한 표정']],
-  [['다섯 살','장난감 사 달라는 표정'],['열다섯 살','다 귀찮은 표정'],['쉰 살','"나 때는 말이야" 하는 표정'],['백 살','그래도 같이 웃는 표정']],
-  [['후반 45분','숨죽이고 보는 표정'],['슛','공을 눈으로 따라가는 표정'],['골','두 팔을 번쩍 든 표정'],['우승','트로피를 들어 올리는 표정']]];
+  [['기쁨','단축 수업 소식을 들은 표정'],['분노','급식 메뉴가 바뀐 표정'],['슬픔','일요일 밤의 표정'],['즐거움','금요일 종례의 표정']],
+  [['입장','우리 반이 제일 멋지다는 표정'],['이어달리기','바통을 놓칠 뻔한 표정'],['응원','목이 쉬도록 외치는 표정'],['결과 발표','"우승은…"을 기다리는 표정']],
+  [['버스 출발','벌써 신나서 노래하는 표정'],['장기 자랑','숨겨 둔 춤을 추는 표정'],['불 끈 뒤','자는 척하는 표정'],['다음 날','한숨도 못 잔 표정']],
+  [['숙제 발표','"내일까지"를 들은 표정'],['집에 와서','"이따 하지 뭐" 하는 표정'],['등굣길','안 한 게 떠오른 표정'],['교실 도착','짝꿍도 안 해서 안심한 표정']],
+  [['점심 직후','배불러서 행복한 표정'],['5교시 시작','눈꺼풀이 무거운 표정'],['꾸벅','고개가 뚝 떨어진 표정'],['이름 불림','절대 안 잔 척하는 표정']],
+  [['발표자 뽑기','선생님 눈을 피하는 표정'],['당첨','내 번호가 불린 표정'],['발표 중','할 말을 잊은 표정'],['발표 끝','다리가 풀린 표정']],
+  [['축제 준비','풍선 부느라 볼이 빵빵한 표정'],['무대 뒤','떨려서 두 손을 모은 표정'],['공연 시작','숨겨 둔 끼를 다 꺼낸 표정'],['앙코르','못 이기는 척 다시 나온 표정']],
+  [['과학실','보안경 쓴 과학자 표정'],['실험 시작','조심조심 붓는 표정'],['색이 변함','"오!" 하고 놀란 표정'],['실험 실패','처음부터 다시 하는 표정']],
+  [['청소 시간','빗자루로 기타 치는 표정'],['대걸레','있는 힘껏 미는 표정'],['청소 검사','"다 했어요" 하는 표정'],['하교','가방 메고 달려 나가는 표정']],
+  [['제비뽑기','두 손 모아 비는 표정'],['번호 확인','종이를 살짝 펴 보는 표정'],['맨 앞자리','선생님과 눈이 마주친 표정'],['새 자리','그래도 괜찮다는 표정']],
+  [['방학 첫날','완벽한 계획표를 세운 표정'],['방학 중간','계획표를 잊어버린 표정'],['개학 전날','방학 숙제를 발견한 표정'],['개학 아침','아직 꿈인 줄 아는 표정']]];
 
 /* 지금 상태. 어디에도 저장하지 않는다 */
-const S={id:1,shots:[null,null,null,null],names:'',date:'',to:'s',k:'',l:'',t:'',mine:false,mem:MEMS[0],cls:'우리 반',paper:'white',stamp:STAMPS[0],timer:5,sound:true,poses:[],mode:'pose',demo:false};
-const album=[];let ids=1,shotN=0;
+const S={shots:[null,null,null,null],names:'',date:'',to:'s',k:'',l:'',t:'',mine:false,mem:MEMS[0],cls:'우리 반',paper:'white',stamp:'',timer:5,sound:true,poses:[],mode:'pose',demo:false};
+let shotN=0,visit=0;
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 S.date=today();
@@ -1038,8 +1052,12 @@ let speck=null;
 function stampArt(text,color){
   const k=document.createElement('canvas');k.width=k.height=260;const c=k.getContext('2d');c.scale(2,2);c.translate(65,65);
   c.strokeStyle=c.fillStyle=color;c.lineWidth=5;c.beginPath();c.arc(0,0,56.5,0,7);c.stroke();
-  const l=text.split(' '),z=l.map(x=>Math.min(31,84/x.length)),H=z.reduce((a,b)=>a+b*1.14,0);let y=-H/2;
   c.textAlign='center';c.textBaseline='alphabetic';
+  /* 글자 네 귀퉁이가 모두 동그라미 안에 들어갈 때까지 줄인다 */
+  const l=text.split('|'),wide=(t,q)=>{c.font='700 '+q+'px '+DOC;return c.measureText(t).width};
+  const z=l.map(t=>{let q=32;while(q>12&&wide(t,q)>88)q-=.5;return q});let H,y;
+  for(;;){H=z.reduce((a,b)=>a+b*1.14,0);let top=-H/2,far=0;l.forEach((t,i)=>{const h=z[i]*1.14,w=wide(t,z[i])/2;far=Math.max(far,Math.hypot(w,top+h*.08),Math.hypot(w,top+h*.92));top+=h});if(far<=51||z.some(q=>q<=12))break;for(let i=0;i<z.length;i++)z[i]-=.5}
+  y=-H/2;
   l.forEach((t,i)=>{c.font='700 '+z[i]+'px '+DOC;c.fillText(t,0,y+z[i]*(.57+.36));y+=z[i]*1.14});
   /* 잉크가 살짝 덜 묻은 자국 */
   if(!speck){let a=7;const r=()=>(a=(a*16807)%2147483647)/2147483647;speck=Array.from({length:130},()=>[r()*124-62,r()*124-62,.25+r()*.75])}
@@ -1047,7 +1065,7 @@ function stampArt(text,color){
   return k}
 function putStamp(cv,o,scale=1,alpha=1){const c=cv.getContext('2d'),K=cv.width/600;
   c.save();c.setTransform(K,0,0,K,0,0);c.globalAlpha=alpha;c.translate(499,742);c.rotate(-14*Math.PI/180);c.scale(scale,scale);
-  c.drawImage(stampArt(o.stamp,o.paper==='black'?'#ff6157':'#d3302f'),-65,-65,130,130);c.restore()}
+  c.drawImage(stampArt(stampOf(o),o.paper==='black'?'#ff6157':'#d3302f'),-65,-65,130,130);c.restore()}
 function sheet(cv,o=S,stamp=true){
   const c=cv.getContext('2d'),K=cv.width/600,p=PAPERS.find(x=>x[0]===o.paper),ink=p[0]==='black'?'#ffffff':'#1a1a1a';
   c.setTransform(K,0,0,K,0,0);c.fillStyle=p[2];c.fillRect(0,0,600,900);
@@ -1090,21 +1108,20 @@ function sheet(cv,o=S,stamp=true){
   box(bx,837,lw+mw,37,1);line(bx+lw,837,bx+lw,874);txt(cl,bx+lw/2,855.5,16,'400','center');txt(mm,bx+lw+16,855.5,ms);
   if(stamp)putStamp(cv,o)}
 /* 글꼴은 쓴 글자만큼 나뉘어 와서, 도착하면 다시 그린다 */
-const FIXED='학교생활추억사항기록부(네컷추억부)사진인적사항성명년월일우리모두0123456789. '+Object.values(ITEMS).map(x=>x.t+x.l+x.r).join('')+STAMPS.join('');
+const FIXED='학교생활추억사항기록부(네컷추억부)사진인적사항성명년월일우리모두0123456789. '+Object.values(ITEMS).map(x=>x.t+x.l+x.r).join('')+Object.values(STAMPS).flat().join('');
 function fonts(o=S){if(!document.fonts)return Promise.resolve();const t=FIXED+o.names+o.l+o.t+o.mem+o.cls;
   return Promise.race([Promise.all(['400 34px','700 28px'].map(f=>document.fonts.load(f+' "Nanum Myeongjo"',t))).catch(()=>{}),wait(4000)])}
 /* 도장까지 쾅 찍으며 그리기 */
 async function press(cv,o,bang,thud){
   const id=cv.turn=(cv.turn||0)+1,still=!bang||REDUCE.matches;
   sheet(cv,o,still);await fonts(o);if(id!==cv.turn)return;
-  const end=()=>{if(cv===out&&screen==='done')keep()};
-  if(still){sheet(cv,o);end();return}
+  if(still){sheet(cv,o);return}
   const base=document.createElement('canvas');base.width=cv.width;base.height=cv.height;sheet(base,o,false);
   const c=cv.getContext('2d'),t0=performance.now()+350;let hit=false;
-  const f=t=>{if(id!==cv.turn)return;const k=Math.min(1,Math.max(0,(t-t0)/300)),e=k*k*k,sh=k>=1?Math.max(0,1-(t-t0-300)/160):0;
+  const f=t=>{if(id!==cv.turn){base.width=0;return}const k=Math.min(1,Math.max(0,(t-t0)/300)),e=k*k*k,sh=k>=1?Math.max(0,1-(t-t0-300)/160):0;
     c.setTransform(1,0,0,1,0,0);c.drawImage(base,0,0);if(k>0)putStamp(cv,o,2.6-1.6*e+.05*sh,Math.min(1,k*1.6));
     if(k>=1&&!hit){hit=true;if(thud)beep(120,.16,.35)}
-    if(t-t0<470)requestAnimationFrame(f);else{sheet(cv,o);end()}};
+    if(t-t0<470)requestAnimationFrame(f);else{sheet(cv,o);base.width=0}};
   requestAnimationFrame(f)}
 
 /* ---------- 화면 넘기기 ---------- */
@@ -1112,24 +1129,25 @@ let screen='start';
 const filled=()=>S.shots.filter(Boolean).length;
 function go(to){
   endSpin();$('toast').hidden=true;
-  if(to!=='start'&&to!=='shoot'&&filled()<4){toast('사진이 '+(4-filled())+'장 더 필요해요');to='shoot'}
+  if((to==='write'||to==='done')&&filled()<4){toast('사진이 '+(4-filled())+'장 더 필요해요');to='shoot'}
   if(to==='done'&&!S.t.trim()){toast('한마디를 먼저 써 주세요');to='write'}
-  screen=to;stopRun();
-  for(const s of['start','shoot','write','done'])$(s).hidden=s!==to;
-  $('steps').hidden=$('home').hidden=to==='start';$('demo').hidden=to!=='start';
-  document.querySelectorAll('#steps button').forEach(b=>b.dataset.go===to?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
+  screen=to;stopRun();if(to==='start')clean();
+  for(const s of['start','shoot','write','done','get'])$(s).hidden=s!==to;
+  $('back').hidden=to==='shoot';$('bar').classList.toggle('first',to==='start'||to==='get');
   if(to!=='shoot')camStop();
+  if(to!=='done')qrEnd();
   if(to==='shoot')pick(-1);
   if(to==='write'){if(!S.k)Object.assign(S,draw(S.to));form();mini()}
   if(to==='done'){$('long').hidden=true;chips();press(out,S,true,true)}
-  showAlbum();
   scrollTo(0,0);const h=$(to).querySelector('[tabindex="-1"]');h&&h.focus({preventScroll:true})}
-document.querySelectorAll('#steps button').forEach(b=>b.onclick=()=>go(b.dataset.go));
+$('back').onclick=()=>go(screen==='done'?'write':'shoot');
 
 /* ---------- 사진 ---------- */
 let stream=null,camN=0,facing='user',sel=-1,run=0,running=false,now=-1,fileFor=-1,ac=null;
 const video=$('video'),NTH=['첫','두','세','네'],HERE=INAPP||inClaude||EMBED;
-const say=t=>{if($('say').textContent!==t)$('say').textContent=t};
+/* 상황은 '제목: 표정'에서 제목 뒤로만 줄이 바뀐다 */
+const say=t=>{const e=$('say');if(e.textContent===t)return;const i=t.indexOf(': ');if(i<0){e.textContent=t;return}
+  const b=document.createElement('span');b.textContent=t.slice(i+2);const w=document.createElement('span');w.append(t.slice(0,i+2),b);e.replaceChildren(w)};
 const icon=n=>{const e=document.createElementNS('http://www.w3.org/2000/svg','svg'),u=document.createElementNS('http://www.w3.org/2000/svg','use');e.setAttribute('class','ic');e.setAttribute('aria-hidden','true');u.setAttribute('href','#i-'+n);e.append(u);return e};
 /* 아이콘 단추의 그림과 이름 바꾸기 */
 const face=(b,n,t)=>{b.replaceChildren(icon(n));b.title=t;b.setAttribute('aria-label',t)};
@@ -1193,12 +1211,12 @@ function ui(){
   $('edit').hidden=!ed;$('editBox').hidden=!ed;$('camBox').hidden=$('mode').hidden=!!ed||full;$('pose').hidden=!!ed||full||S.mode==='free';
   document.querySelectorAll('#mode button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.m===S.mode);b.disabled=running});$('again').hidden=!full;
   $('cam0').hidden=!!stream||!!ed;video.hidden=!!ed;
-  $('shut').textContent=running?'멈춤':'찰칵';
+  $('shut').textContent=running?'보류':'기록';
   $('flip').disabled=$('pose').disabled=$('album1').disabled=running;
   $('shoot').classList.toggle('native',native);
   if(native)$('camMsg').textContent=HERE?(n?'넣었어요! 다음 사진도 넣어 주세요.':'여기서는 카메라 화면을 바로 보여 줄 수 없어요. 찍어 둔 사진을 넣어 주세요.'):n?'찍었어요! 다음 컷도 찍어 주세요.':'카메라가 막혀 있어요. 휴대폰 카메라로 한 컷씩 찍어 주세요.';
   $('camOn').textContent=native&&empty>=0?NTH[empty]+(HERE?' 번째 사진 넣기':' 번째 컷 찍기'):'카메라 켜기';
-  $('camNote').textContent=native?(HERE?'크롬이나 사파리에서 주소로 열면 화면을 보며 네 컷을 이어 찍을 수 있어요.':'휴대폰을 옆으로 눕혀 찍으면 사진 칸에 잘 맞아요.'):'찰칵을 누르면 네 컷을 이어서 찍어요.';
+  $('camNote').textContent=native?(HERE?'크롬이나 사파리에서 주소로 열면 화면을 보며 네 컷을 이어 찍을 수 있어요.':'휴대폰을 옆으로 눕혀 찍으면 사진 칸에 잘 맞아요.'):'기록을 누르면 네 컷을 이어서 찍어요.';
   $('retry').hidden=!native||HERE;
   if(ed){$('zoom').value=ed.zoom;editDraw();say('사진을 끌어서 위치를 맞춰요.')}
   else if(running)say(now>=0?poseText(now):'찍었어요!');
@@ -1233,7 +1251,7 @@ $('album1').onclick=()=>openFile(-1);
 const whirl=b=>{b.classList.remove('go');void b.offsetWidth;b.classList.add('go')};
 $('pose').onclick=e=>{newPoses();ui();whirl(e.currentTarget)};
 document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;ui()});
-$('again').onclick=()=>{const old={shots:S.shots,id:S.id,poses:S.poses};if(album.some(a=>a.id===S.id))S.id=++ids;S.shots=[null,null,null,null];newPoses();pick(-1);camStart();toast('네 컷을 비웠어요','되돌리기',()=>{Object.assign(S,old);camStop();pick(-1)})};
+$('again').onclick=()=>{const old={shots:S.shots,poses:S.poses};S.shots=[null,null,null,null];newPoses();pick(-1);camStart();toast('네 컷을 비웠어요','되돌리기',()=>{Object.assign(S,old);camStop();pick(-1)})};
 $('shut').onclick=shootAll;$('camOn').onclick=()=>native?openCam(S.shots.findIndex(x=>!x)):camStart();
 $('retry').onclick=()=>camStart(true);
 $('flip').onclick=()=>{facing=facing==='user'?'environment':'user';camStart()};
@@ -1245,8 +1263,10 @@ $('toWrite').onclick=()=>go('write');
 /* 휴대폰 카메라 앱 열기 */
 function openCam(i){fileFor=i;const f=$('cam');f.setAttribute('capture',facing);f.value='';f.click()}
 $('cam').onchange=async e=>{
-  const f=e.target.files[0],i=fileFor;if(!f||i<0)return;
-  try{S.shots[i]=await load(f);S.demo=false}catch(x){toast('사진을 열지 못했어요. 다시 찍어 주세요.')}
+  const f=e.target.files[0],i=fileFor,v=visit;if(!f||i<0)return;
+  let p=null;try{p=await load(f)}catch(x){}
+  if(v!==visit)return;
+  if(p){S.shots[i]=p;S.demo=false}else toast('사진을 열지 못했어요. 다시 찍어 주세요.');
   sel=-1;ui()};
 function openFile(i){stopRun();ui();fileFor=i;const f=$('file');f.multiple=i<0;f.value='';f.click()}
 async function load(file){
@@ -1259,8 +1279,8 @@ async function load(file){
 $('file').onchange=async e=>{
   const fs=[...e.target.files];if(!fs.length)return;
   let spots=fileFor>=0?[fileFor]:[0,1,2,3].filter(i=>!S.shots[i]);if(!spots.length)spots=[0,1,2,3];
-  const use=fs.slice(0,spots.length);let bad=0;
-  for(let i=0;i<use.length;i++){try{S.shots[spots[i]]=await load(use[i]);S.demo=false}catch(x){bad++}}
+  const use=fs.slice(0,spots.length),v=visit;let bad=0;
+  for(let i=0;i<use.length;i++){let p=null;try{p=await load(use[i])}catch(x){bad++}if(v!==visit)return;if(p){S.shots[spots[i]]=p;S.demo=false}}
   if(screen!=='shoot')go('shoot');
   if(bad)toast('열 수 없는 사진이 '+bad+'장 있어요');else if(fs.length>use.length)toast('앞에서부터 '+use.length+'장만 넣었어요');
   sel=fileFor>=0&&S.shots[fileFor]?fileFor:-1;if(filled()===4)camStop();ui()};
@@ -1269,7 +1289,7 @@ $('file').onchange=async e=>{
 let spinT=0,land=null;
 function view(x){const it=ITEMS[x.k];$('cT').textContent=it.t;$('cL').textContent=it.l;$('cR').textContent=it.r;$('left').value=x.l;$('phrase').value=x.t;grow()}
 function grow(){const p=$('phrase');let s=28;p.style.fontSize=s+'px';while(s>18&&p.scrollHeight>p.clientHeight+2)p.style.fontSize=--s+'px'}
-function put(x){Object.assign(S,x,{mine:false});view(S);$('live').textContent=ITEMS[S.k].t+', '+S.l+', '+S.t;mini()}
+function put(x){Object.assign(S,x,{mine:false,stamp:''});view(S);$('live').textContent=ITEMS[S.k].t+', '+S.l+', '+S.t;mini()}
 function spin(){clearInterval(spinT);const old=S.mine&&S.t.trim()?{k:S.k,l:S.l,t:S.t}:null;land=draw(S.to);
   const stop=()=>{clearInterval(spinT);spinT=0;const x=land;land=null;put(x);if(old)toast('직접 쓴 글이 바뀌었어요','되돌리기',()=>{endSpin();Object.assign(S,old,{mine:true});view(S);mini()})};
   if(REDUCE.matches){stop();return}
@@ -1298,28 +1318,30 @@ function mini(){if(screen!=='write'||!WIDE.matches)return;cancelAnimationFrame(m
 /* ---------- 저장 ---------- */
 const out=$('out');
 PAPERS.forEach(p=>{const b=document.createElement('button');b.type='button';b.dataset.k=p[0];b.style.background=p[2];b.setAttribute('aria-label',p[1]);b.title=p[1];b.onclick=()=>{S.paper=p[0];chips();press(out,S,false)};$('papers').append(b)});
-STAMPS.forEach(s=>{const b=document.createElement('button');b.type='button';b.textContent=s;b.onclick=()=>{S.stamp=s;chips();press(out,S,true,true)};$('stamps').append(b)});
+$('stampNext').onclick=e=>{const l=STAMPS[S.k],old=stampOf(S);do S.stamp=next('stamp'+S.k,l,old);while(S.stamp===old);chips();whirl(e.currentTarget);press(out,S,true,true)};
 /* 바꿔 쓰기: 같은 사진으로 이번에는 반대쪽이 쓴다 */
 const TURN={s:['이번엔 학생이 선생님께 쓰기','t'],t:['이번엔 선생님이 학생에게 쓰기','s'],f:['이번엔 친구가 나에게 쓰기','f']};
-function chips(){[...$('papers').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===S.paper));[...$('stamps').children].forEach(b=>b.setAttribute('aria-pressed',b.textContent===S.stamp));$('turn').textContent=TURN[S.to][0]}
-/* 만든 사진을 이 화면이 열려 있는 동안만 모아 둔다 */
-const sig=()=>JSON.stringify([S.k,S.l,S.t,S.names,S.date,S.mem,S.cls,S.paper,S.stamp,S.shots.map(p=>p&&[p.n,p.zoom,p.cx,p.cy])]);
+function chips(){[...$('papers').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===S.paper));$('stampT').textContent=stampOf(S).replace('|',' ');$('turn').textContent=TURN[S.to][0]}
+const sig=()=>JSON.stringify([S.k,S.l,S.t,S.names,S.date,S.mem,S.cls,S.paper,stampOf(S),S.shots.map(p=>p&&[p.n,p.zoom,p.cx,p.cy])]);
 const jpg=cv=>new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('blob')),'image/jpeg',.95));
+/* 지금 보는 한 장만 만든다. 저장하거나 보내지 않으면 어디에도 남지 않는다 */
+let made=null,savedSig='';
 function keep(){
-  const s=sig();let a=album.find(x=>x.id===S.id);if(a&&a.sig===s)return a;
-  const cv=document.createElement('canvas');cv.width=1200;cv.height=1800;sheet(cv,S);
-  if(!a){a={id:S.id,demo:S.demo,n:1+Math.max(0,...album.map(x=>x.n))};album.push(a)}
-  const m=document.createElement('canvas');m.width=148;m.height=222;m.getContext('2d').drawImage(cv,0,0,148,222);
-  Object.assign(a,{sig:s,saved:false,name:'생기부네컷_'+S.date+'_'+a.n+'.jpg',thumb:m.toDataURL('image/jpeg',.8),blob:jpg(cv)});
-  showAlbum();return a}
-function showAlbum(){const on=screen==='start'&&album.length>0||screen==='done'&&album.length>1;$('album').hidden=!on;if(!on)return;
-  $('albT').textContent='오늘 만든 네컷 '+album.length+'장';
-  $('albList').replaceChildren(...album.map(a=>{const i=new Image();i.src=a.thumb;i.alt=a.n+'번째 사진';return i}))}
-const fresh=()=>{S.id=++ids;Object.assign(S,draw(S.to),{mine:false})};
-$('turn').onclick=()=>{keep();S.to=TURN[S.to][1];fresh();go('write')};
-$('more').onclick=()=>{keep();fresh();go('write')};
-function newTeam(){for(let i=album.length;i--;)if(album[i].demo)album.splice(i,1);S.id=++ids;Object.assign(S,{shots:[null,null,null,null],names:'',k:'',l:'',t:'',mine:false,to:'s',demo:false});newPoses()}
-$('team').onclick=()=>{keep();newTeam();go('shoot');camStart()};
+  const s=sig();if(made&&made.sig===s)return made;
+  const cv=document.createElement('canvas');cv.width=1200;cv.height=1800;sheet(cv,S);const d=new Date();
+  return made={sig:s,name:'생기부네컷_'+S.date+'_'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())+'.jpg',blob:jpg(cv)}}
+/* 홈: 사진과 글을 모두 지우고 처음으로. 화면에 그려 둔 그림도 지운다 */
+function clean(){
+  visit++;made=null;savedSig='';sel=-1;fileFor=-1;
+  Object.assign(S,{shots:[null,null,null,null],names:'',date:today(),cls:'우리 반',mem:MEMS[0],paper:'white',stamp:'',to:'s',k:'',l:'',t:'',mine:false,mode:'pose',demo:false});newPoses();
+  out.turn=(out.turn||0)+1;out.width=1200;$('mini').width=900;$('edit').width=1;$('slots').replaceChildren();
+  for(const x of['longImg','printImg']){const i=$(x);if(i.src)URL.revokeObjectURL(i.src);i.removeAttribute('src')}$('long').hidden=true;
+  for(const x of['names','phrase','left','file','cam'])$(x).value='';$('live').textContent=''}
+/* 바꿔 쓰기 */
+$('turn').onclick=()=>{const old={to:S.to,k:S.k,l:S.l,t:S.t,mine:S.mine,stamp:S.stamp},lost=savedSig!==sig();
+  S.to=TURN[S.to][1];Object.assign(S,draw(S.to),{mine:false,stamp:''});go('write');
+  if(lost)toast('앞에 쓴 글은 저장하지 않았어요','되돌리기',()=>{endSpin();Object.assign(S,old);go('done')})};
+$('end').onclick=()=>go('start');
 
 let dl=null;if(inClaude)self.claude.use('downloads').then(x=>dl=x).catch(()=>{});
 const okShare=f=>{try{return!!(navigator.canShare&&navigator.canShare({files:f}))}catch(e){return false}};
@@ -1328,7 +1350,7 @@ if(!inClaude&&okShare([asFile(new Uint8Array(1),'a.jpg')]))$('send').hidden=fals
 if(!inClaude&&!EMBED&&WIDE.matches)$('prt').hidden=false;
 function down(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000)}
 async function busy(b,fn,fail){const t=[...b.childNodes];b.disabled=true;try{await fn()}catch(e){if(!(e&&(e.name==='AbortError'||e.code==='declined'))){if(fail)await fail(e)}}finally{b.disabled=false;b.replaceChildren(...t)}}
-async function longPress(){await fonts();const b=await keep().blob,i=$('longImg');if(i.src)URL.revokeObjectURL(i.src);i.src=URL.createObjectURL(b);$('long').hidden=false;$('long').scrollIntoView({block:'nearest'})}
+async function longPress(){const v=visit;await fonts();if(v!==visit)return;const b=await keep().blob,i=$('longImg');if(v!==visit)return;if(i.src)URL.revokeObjectURL(i.src);i.src=URL.createObjectURL(b);$('long').hidden=false;$('long').scrollIntoView({block:'nearest'})}
 const NOSAVE='이 앱에서는 저장할 수 없어요. 크롬이나 사파리로 열어 주세요.';
 const failOne=async e=>{toast(e&&e.code==='host_unavailable'?NOSAVE:'저장하지 못했어요. 아래 사진을 길게 눌러 보세요.');await longPress()};
 $('save').onclick=e=>busy(e.currentTarget,async()=>{
@@ -1337,62 +1359,137 @@ $('save').onclick=e=>busy(e.currentTarget,async()=>{
   else if(INAPP||EMBED){await longPress();return}
   else if(IOS&&okShare([asFile(b,a.name)]))await navigator.share({files:[asFile(b,a.name)]});
   else down(b,a.name);
-  a.saved=true;toast('저장했어요')},failOne);
-$('send').onclick=e=>busy(e.currentTarget,async()=>{await fonts();const a=keep(),b=await a.blob;await navigator.share({files:[asFile(b,a.name)]})},failOne);
-$('prt').onclick=async()=>{await fonts();const i=$('printImg');i.src=URL.createObjectURL(await keep().blob);await i.decode().catch(()=>{});print()};
+  if(a===made)savedSig=a.sig;toast('저장했어요')},failOne);
+$('send').onclick=e=>busy(e.currentTarget,async()=>{await fonts();const a=keep(),b=await a.blob;await navigator.share({files:[asFile(b,a.name)]});if(a===made)savedSig=a.sig},failOne);
+$('prt').onclick=async()=>{await fonts();const i=$('printImg');if(i.src)URL.revokeObjectURL(i.src);i.src=URL.createObjectURL(await keep().blob);await i.decode().catch(()=>{});print()};
 $('hold').onclick=()=>longPress();
 
-/* 모두 저장: 컴퓨터는 압축 파일 하나, 아이폰은 공유 창, 안드로이드는 한 장씩 */
-const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;t[n]=c}return t})();
-async function zip(list){
-  const enc=new TextEncoder(),body=[],dir=[],d=new Date();let at=0;
-  const time=d.getHours()<<11|d.getMinutes()<<5|d.getSeconds()>>1,date=(d.getFullYear()-1980)<<9|(d.getMonth()+1)<<5|d.getDate();
-  for(const f of list){const u=new Uint8Array(await f.blob.arrayBuffer()),n=enc.encode(f.name);let c=~0;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);c=~c>>>0;
-    const h=new DataView(new ArrayBuffer(30)),e=new DataView(new ArrayBuffer(46));
-    const same=(v,o)=>{v.setUint16(o,20,true);v.setUint16(o+2,2048,true);v.setUint16(o+6,time,true);v.setUint16(o+8,date,true);v.setUint32(o+10,c,true);v.setUint32(o+14,u.length,true);v.setUint32(o+18,u.length,true);v.setUint16(o+22,n.length,true)};
-    h.setUint32(0,0x04034b50,true);same(h,4);e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);same(e,6);e.setUint32(42,at,true);
-    body.push(h.buffer,n,u);dir.push(e.buffer,n);at+=30+n.length+u.length}
-  const size=dir.reduce((a,x)=>a+x.byteLength,0),z=new DataView(new ArrayBuffer(22));
-  z.setUint32(0,0x06054b50,true);z.setUint16(8,list.length,true);z.setUint16(10,list.length,true);z.setUint32(12,size,true);z.setUint32(16,at,true);
-  return new Blob([...body,...dir,z.buffer],{type:'application/zip'})}
-$('all').onclick=e=>busy(e.currentTarget,async()=>{
-  if(screen==='done'){await fonts();keep()}
-  $('all').textContent='만드는 중';
-  const list=await Promise.all(album.map(async a=>({name:a.name,blob:await a.blob}))),zn='생기부네컷_'+today()+'.zip',fs=list.map(x=>asFile(x.blob,x.name));
-  if(inClaude){if(!dl)throw new Error('no save');await dl.save({filename:zn,data:await zip(list)})}
-  else if(INAPP||EMBED){toast('여기서는 한꺼번에 저장할 수 없어요. 크롬이나 사파리로 열어 주세요.');return}
-  else if(IOS&&okShare(fs))await navigator.share({files:fs});
-  else if(/Android/.test(UA)){if(list.length>1)toast('여러 파일을 받을지 물으면 허용을 눌러 주세요');for(const x of list){down(x.blob,x.name);await wait(700)}}
-  else down(await zip(list),zn);
-  album.forEach(a=>a.saved=true);toast(list.length+'장을 저장했어요')},e=>toast(e&&e.code==='host_unavailable'?NOSAVE:'모두 저장하지 못했어요. 한 장씩 저장해 주세요.'));
-let sure=0;
-$('wipe').onclick=e=>{const b=e.currentTarget;if(!sure){sure=setTimeout(()=>{sure=0;b.classList.remove('sure')},3000);b.classList.add('sure');toast('한 번 더 누르면 모두 지워요');return}
-  clearTimeout(sure);sure=0;b.classList.remove('sure');
-  album.length=0;Object.assign(S,{id:++ids,shots:[null,null,null,null],names:'',date:today(),cls:'우리 반',mem:MEMS[0],paper:'white',stamp:STAMPS[0],to:'s',k:'',l:'',t:'',mine:false,demo:false});newPoses();
-  const i=$('longImg');if(i.src){URL.revokeObjectURL(i.src);i.removeAttribute('src')}$('printImg').removeAttribute('src');out.width=1200;$('mini').width=900;go('start');toast('모두 지웠어요')};
-addEventListener('beforeunload',e=>{if(album.some(a=>!a.saved&&!a.demo)||(!S.demo&&filled()&&!album.some(a=>a.id===S.id))){e.preventDefault();e.returnValue=''}});
+/* ---------- QR로 받기 ----------
+   QR에는 주소와 열쇠만 들어 있다. 사진은 두 기기가 직접 이어진 길로 가고, 열쇠로 한 번 더 잠근다.
+   연결 서비스(PeerJS 공용 서버)는 두 기기가 서로를 찾을 때만 쓴다. 접속 정보만 PeerJS 형식대로 오가고, 사진과 열쇠는 보내지 않는다. */
+const HUB='wss://0.peerjs.com/peerjs?key=peerjs&version=1.5.4',ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+const b64=u=>{let s='';for(const x of u)s+=String.fromCharCode(x);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const some=n=>crypto.getRandomValues(new Uint8Array(n)),hex=u=>[...u].map(x=>x.toString(16).padStart(2,'0')).join('');
+const lockOf=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+async function seal(k,u){const iv=some(12),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,u)),r=new Uint8Array(12+c.length);r.set(iv);r.set(c,12);return r}
+const unseal=async(k,u)=>new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},k,u.subarray(12)));
+/* 연결 서비스에 들어가기. 끊기면 다시 들어간다 */
+function hub(id,on){let ws,beat,again,off=false;const token=hex(some(8));
+  const join=()=>{ws=new WebSocket(HUB+'&id='+id+'&token='+token);
+    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(!off)on(m)};
+    ws.onopen=()=>{clearInterval(beat);beat=setInterval(()=>ws.readyState===1&&ws.send('{"type":"HEARTBEAT"}'),5000)};
+    ws.onclose=()=>{clearInterval(beat);if(!off){on({type:'DOWN'});again=setTimeout(join,2500)}}};
+  join();
+  return{send:o=>ws.readyState===1&&ws.send(JSON.stringify(o)),close(){off=true;clearInterval(beat);clearTimeout(again);ws.close()}}}
+const gathered=pc=>new Promise(ok=>{if(pc.iceGatheringState==='complete')return ok();const t=setTimeout(ok,2500);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);ok()}})});
+
+/* QR 그리기: 글자(바이트) 방식, 오류 복구 M, 1~9판 */
+function qrCells(text){
+  const d=[...new TextEncoder().encode(text)],T=[[10,[16]],[16,[28]],[26,[44]],[18,[32,32]],[24,[43,43]],[16,[27,27,27,27]],[18,[31,31,31,31]],[22,[38,38,39,39]],[22,[36,36,36,37,37]]];
+  let v=T.findIndex(x=>x[1].reduce((a,b)=>a+b)>=d.length+2)+1;if(!v)throw new Error('qr');
+  const[ec,bl]=T[v-1],total=bl.reduce((a,b)=>a+b),bits=[],put=(x,n)=>{for(let i=n-1;i>=0;i--)bits.push(x>>i&1)};
+  put(4,4);put(d.length,8);d.forEach(x=>put(x,8));put(0,Math.min(4,total*8-bits.length));while(bits.length%8)bits.push(0);
+  const w=[];for(let i=0;i<bits.length;i+=8)w.push(parseInt(bits.slice(i,i+8).join(''),2));for(let i=0;w.length<total;i++)w.push(i%2?17:236);
+  const E=[],L=[];for(let i=0,x=1;i<255;i++){E[i]=E[i+255]=x;L[x]=i;x<<=1;if(x>255)x^=285}
+  let g=[1];for(let i=0;i<ec;i++){const n=Array(g.length+1).fill(0);g.forEach((c,j)=>{n[j]^=c;if(c)n[j+1]^=E[L[c]+i]});g=n}
+  let at=0;const D=bl.map(n=>w.slice(at,at+=n)),C=D.map(b=>{const r=[...b,...Array(ec).fill(0)];for(let i=0;i<b.length;i++){const c=r[i];if(c)for(let j=1;j<g.length;j++)if(g[j])r[i+j]^=E[L[g[j]]+L[c]]}return r.slice(b.length)});
+  const all=[];for(let i=0;i<Math.max(...bl);i++)D.forEach(b=>i<b.length&&all.push(b[i]));for(let i=0;i<ec;i++)C.forEach(b=>all.push(b[i]));
+  const N=17+4*v,M=Array.from({length:N},()=>Array(N).fill(0)),F=Array.from({length:N},()=>Array(N).fill(false)),set=(r,c,x)=>{if(r>=0&&c>=0&&r<N&&c<N){M[r][c]=x?1:0;F[r][c]=true}};
+  for(let i=0;i<N;i++){set(6,i,i%2===0);set(i,6,i%2===0)}
+  for(const[a,b]of[[0,0],[0,N-7],[N-7,0]])for(let r=-1;r<8;r++)for(let c=-1;c<8;c++){const m=Math.max(Math.abs(r-3),Math.abs(c-3));set(a+r,b+c,m!==2&&m<4)}
+  const al=v<2?[]:v<7?[6,10+4*v]:[6,8+2*v,10+4*v],last=al.length-1;
+  al.forEach((r,i)=>al.forEach((c,j)=>{if((!i&&!j)||(!i&&j===last)||(i===last&&!j))return;for(let y=-2;y<3;y++)for(let x=-2;x<3;x++)set(r+y,c+x,Math.max(Math.abs(y),Math.abs(x))!==1)}));
+  const info=m=>{let x=m<<10;for(let i=14;i>9;i--)if(x>>i&1)x^=1335<<i-10;x=(m<<10|x)^21522;
+    for(let i=0;i<15;i++){const b=x>>i&1;if(i<6)set(i,8,b);else if(i<8)set(i+1,8,b);else set(N-15+i,8,b);if(i<8)set(8,N-1-i,b);else if(i<9)set(8,7,b);else set(8,14-i,b)}set(N-8,8,1)};
+  info(0);
+  if(v>6){let x=v<<12;for(let i=17;i>11;i--)if(x>>i&1)x^=7973<<i-12;x|=v<<12;for(let i=0;i<18;i++){const a=Math.floor(i/3),b=N-11+i%3;set(a,b,x>>i&1);set(b,a,x>>i&1)}}
+  let k=0;for(let c=N-1,up=true;c>0;c-=2,up=!up){if(c===6)c--;for(let i=0;i<N;i++){const r=up?N-1-i:i;for(const q of[c,c-1])if(!F[r][q]){M[r][q]=k<all.length*8?all[k>>3]>>7-k%8&1:0;k++}}}
+  const K=[(r,c)=>(r+c)%2,r=>r%2,(r,c)=>c%3,(r,c)=>(r+c)%3,(r,c)=>(Math.floor(r/2)+Math.floor(c/3))%2,(r,c)=>r*c%2+r*c%3,(r,c)=>(r*c%2+r*c%3)%2,(r,c)=>((r+c)%2+r*c%3)%2];
+  const flip=f=>{for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!F[r][c]&&f(r,c)===0)M[r][c]^=1};
+  const bad=()=>{let p=0,on=0;for(const A of[M,M[0].map((_,c)=>M.map(r=>r[c]))])for(const r of A){let n=1;for(let i=1;i<=N;i++)if(i<N&&r[i]===r[i-1])n++;else{if(n>4)p+=n-2;n=1}const s=r.join('');for(const t of['10111010000','00001011101'])for(let i=s.indexOf(t);i>=0;i=s.indexOf(t,i+1))p+=40}
+    for(let r=0;r<N;r++)for(let c=0;c<N;c++){on+=M[r][c];if(r&&c&&M[r][c]===M[r-1][c]&&M[r][c]===M[r][c-1]&&M[r][c]===M[r-1][c-1])p+=3}return p+Math.floor(Math.abs(on*20-N*N*10)/(N*N))*10};
+  let best=0,low=1/0;K.forEach((f,i)=>{info(i);flip(f);const p=bad();flip(f);if(p<low){low=p;best=i}});info(best);flip(K[best]);return M}
+function qrDraw(cv,text){const m=qrCells(text),q=10,n=m.length+8;cv.width=cv.height=n*q;const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,n*q,n*q);c.fillStyle='#000';m.forEach((r,y)=>r.forEach((x,i)=>{if(x)c.fillRect((i+4)*q,(y+4)*q,q,q)}))}
+
+/* 보내는 쪽: 창을 닫거나 홈으로 가면 바로 끊는다 */
+let room=null;
+const canQR=!inClaude&&!EMBED&&!!(self.RTCPeerConnection&&self.crypto&&crypto.subtle&&self.WebSocket)&&/^http/.test(location.protocol);
+$('qr').hidden=!canQR;
+function qrEnd(){const r=room;room=null;if(r){r.hub&&r.hub.close();r.pcs.forEach(p=>p.close());r.pack=null}$('qrCv').width=$('qrCv').height=1;$('qrCv').hidden=true;if($('qrBox').open)$('qrBox').close()}
+async function give(r,pc,ch){
+  const ready=()=>new Promise(ok=>{ch.bufferedAmountLowThreshold=262144;ch.onbufferedamountlow=ok;ch.onclose=ok});
+  ch.onmessage=e=>{if(e.data==='ok'&&room===r&&!pc.got){pc.got=true;r.n++;if(r.a===made)savedSig=r.a.sig;$('qrSay').textContent=r.n+'명이 받았어요. 더 받을 사람도 찍으면 돼요.'}};
+  ch.send(JSON.stringify({size:r.pack.length,name:r.a.name}));
+  for(let i=0;i<r.pack.length;i+=16384){if(ch.bufferedAmount>1048576)await ready();if(room!==r||ch.readyState!=='open')return;ch.send(r.pack.subarray(i,i+16384))}}
+$('qr').onclick=e=>busy(e.currentTarget,async()=>{
+  const v=visit;qrEnd();$('qrSay').textContent='QR을 만드는 중이에요.';$('qrBox').showModal();const r=room={pcs:[],n:0};
+  await fonts();const a=keep(),raw=some(16),key=await lockOf(raw),id=hex(some(8)),pack=await seal(key,new Uint8Array(await(await a.blob).arrayBuffer()));
+  if(room!==r||v!==visit)return;
+  Object.assign(r,{a,pack});
+  r.hub=hub(id,async m=>{
+    if(room!==r)return;
+    if(m.type==='OPEN'){if($('qrCv').hidden){qrDraw($('qrCv'),location.origin+location.pathname+'#r='+id+'.'+b64(raw));$('qrCv').hidden=false}if(!r.n)$('qrSay').textContent='휴대폰 카메라로 찍으면 사진을 받을 수 있어요.'}
+    else if(m.type==='DOWN'){if(!r.n)$('qrSay').textContent='인터넷에 연결하지 못했어요. 다시 해 보는 중이에요.'}
+    else if(m.type==='OFFER'&&r.pcs.length<40){let pc;try{const{sdp,connectionId}=m.payload;pc=new RTCPeerConnection(ICE);r.pcs.push(pc);
+      pc.ondatachannel=x=>{const ch=x.channel,go=()=>give(r,pc,ch).catch(()=>{});ch.readyState==='open'?go():ch.onopen=go};
+      await pc.setRemoteDescription(sdp);await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);
+      if(room===r)r.hub.send({type:'ANSWER',dst:m.src,payload:{sdp:{type:'answer',sdp:pc.localDescription.sdp},type:'data',connectionId}})}catch(x){pc&&pc.close()}}});
+},async()=>{qrEnd();toast('QR을 만들지 못했어요. 사진 저장이나 보내기를 써 주세요.')});
+$('qrBox').addEventListener('close',()=>{if(room)qrEnd()});$('qrX').onclick=()=>qrEnd();
+
+/* 받는 쪽: QR로 열린 휴대폰 */
+let got=null,taking=0;
+async function take(id,rawText){
+  const no=++taking,mine=()=>no===taking;let h=null,pc=null,timer=0;
+  const stop=()=>{clearTimeout(timer);h&&h.close();pc&&pc.close()};
+  const fail=t=>{if(!mine())return;taking++;stop();$('getSay').textContent=t;$('getBar').hidden=true;$('getAgain').hidden=false};
+  const wait=()=>{clearTimeout(timer);timer=setTimeout(()=>fail('사진을 받지 못했어요. 찍은 기기에 QR이 떠 있는지 보고, 두 기기를 같은 와이파이에 연결해 주세요.'),20000)};
+  go('get');$('getSay').textContent='사진을 받는 중이에요. 화면을 닫지 마세요.';$('getAgain').hidden=true;$('getBox').hidden=true;$('getBar').hidden=false;$('getBar').value=0;wait();
+  try{
+    const key=await lockOf(unb(rawText));let size=0,name='',have=0;const parts=[];
+    pc=new RTCPeerConnection(ICE);const ch=pc.createDataChannel('p');ch.binaryType='arraybuffer';
+    ch.onmessage=async e=>{if(!mine())return;wait();
+      if(typeof e.data==='string'){const o=JSON.parse(e.data);size=o.size>0&&o.size<2e7?o.size:0;name=/^생기부네컷_[\d-]+_\d+\.jpg$/.test(o.name)?o.name:'생기부네컷.jpg';return}
+      parts.push(new Uint8Array(e.data));have+=e.data.byteLength;$('getBar').value=size?have/size:0;
+      if(!size||have<size)return;
+      try{const all=new Uint8Array(have);let i=0;for(const p of parts){all.set(p,i);i+=p.length}const u=await unseal(key,all);if(!mine())return;
+        if(got)URL.revokeObjectURL(got.url);const b=new Blob([u],{type:'image/jpeg'});got={b,name,url:URL.createObjectURL(b)};
+        clearTimeout(timer);taking++;$('getImg').src=got.url;$('getBar').hidden=true;$('getBox').hidden=false;$('getSay').textContent='사진이 도착했어요. 저장하지 않고 닫으면 사라져요.';
+        ch.send('ok');setTimeout(stop,1500)}catch(x){fail('사진을 열지 못했어요. QR을 다시 찍어 주세요.')}};
+    await pc.setLocalDescription(await pc.createOffer());await gathered(pc);if(!mine())return stop();
+    const connectionId='dc_'+hex(some(6)),offer={sdp:{type:'offer',sdp:pc.localDescription.sdp},type:'data',connectionId,label:'p',reliable:true,serialization:'raw'};let sent=false;
+    h=hub(hex(some(8)),async m=>{if(!mine())return;
+      if(m.type==='OPEN'&&!sent){sent=true;h.send({type:'OFFER',dst:id,payload:offer})}
+      else if(m.type==='EXPIRE'||m.type==='LEAVE')fail('이미 끝난 QR이에요. 찍은 기기에서 QR을 다시 띄워 주세요.');
+      else if(m.type==='ANSWER'&&m.src===id)try{await pc.setRemoteDescription(m.payload.sdp)}catch(x){fail('연결하지 못했어요. QR을 다시 찍어 주세요.')}})
+  }catch(x){fail('이 브라우저에서는 받을 수 없어요. 크롬이나 사파리로 열어 주세요.')}}
+$('getSave').onclick=e=>busy(e.currentTarget,async()=>{if(INAPP){toast('사진을 길게 눌러 저장해 주세요');return}const f=[asFile(got.b,got.name)];if(IOS&&okShare(f))await navigator.share({files:f});else down(got.b,got.name);toast('저장했어요')},async()=>toast('저장하지 못했어요. 사진을 길게 눌러 보세요.'));
+const fromQR=()=>{const m=/^#r=([0-9a-f]{16})\.([\w-]{22})$/.exec(location.hash);if(m)take(m[1],m[2]);return!!m};
+$('getAgain').onclick=fromQR;addEventListener('hashchange',fromQR);
+
+addEventListener('beforeunload',e=>{if(!S.demo&&filled()&&savedSig!==sig()){e.preventDefault();e.returnValue=''}});
 
 /* ---------- 시작 화면과 예시 ---------- */
 const TRIO='담임 선생님, 민준, 서연';
 const SAMPLES=[
-  {to:'s',k:'skill',l:'올해',t:'조용히 하라는 말을 반에서 가장 크게 외침.',names:TRIO,paper:'white',stamp:STAMPS[0],mem:MEMS[0]},
-  {to:'t',k:'dream',l:'언젠가',t:'생기부를 하루 만에 다 쓰는 사람',names:TRIO,paper:'pink',stamp:STAMPS[1],mem:MEMS[4]},
-  {to:'s',k:'cert',l:'2종 보통',t:'대걸레 운전',names:TRIO,paper:'sky',stamp:STAMPS[0],mem:MEMS[2]},
-  {to:'f',k:'dream',l:'10년 뒤',t:'내 흑역사 박물관 관장',names:'하은, 예준, 지우',paper:'yellow',stamp:STAMPS[1],mem:MEMS[12]},
-  {to:'t',k:'book',l:'공포',t:'생기부 마감 전날',names:TRIO,paper:'black',stamp:STAMPS[2],mem:MEMS[9]},
-  {to:'s',k:'opin',l:'올해',t:'생기부 칸이 모자라 못 쓴 장점이 더 많음.',names:TRIO,paper:'green',stamp:STAMPS[1],mem:MEMS[1]}];
+  {to:'s',k:'skill',l:'올해',t:'조용히 하라는 말을 반에서 가장 크게 외침.',names:TRIO,paper:'white',mem:MEMS[0]},
+  {to:'t',k:'dream',l:'언젠가',t:'생기부를 하루 만에 다 쓰는 사람',names:TRIO,paper:'pink',mem:MEMS[4]},
+  {to:'s',k:'cert',l:'2종 보통',t:'대걸레 운전',names:TRIO,paper:'sky',mem:MEMS[2]},
+  {to:'f',k:'dream',l:'10년 뒤',t:'내 흑역사 박물관 관장',names:'하은, 예준, 지우',paper:'yellow',mem:MEMS[12]},
+  {to:'t',k:'book',l:'공포',t:'생기부 마감 전날',names:TRIO,paper:'black',mem:MEMS[9]},
+  {to:'s',k:'opin',l:'올해',t:'생기부 칸이 모자라 못 쓴 장점이 더 많음.',names:TRIO,paper:'green',mem:MEMS[1]}];
 let pics=[null,null,null,null],turnN=0,turnT=0;
 const showSample=(x,bang)=>press($('sample'),{...S,cls:'우리 반',shots:pics,...x},bang);
 async function art(){return Promise.all(DATA.art.map(async s=>{const im=new Image();im.src='data:image/svg+xml,'+encodeURIComponent(s);await im.decode();const cv=document.createElement('canvas');cv.width=1000;cv.height=750;cv.getContext('2d').drawImage(im,0,0,1000,750);return{src:cv,w:1000,h:750,zoom:1,cx:.5,cy:.8,n:++shotN}}))}
 showSample(SAMPLES[0],false);
 art().then(a=>{pics=a;showSample(SAMPLES[turnN],false)}).catch(()=>{});
 if(!REDUCE.matches)turnT=setInterval(()=>{if(screen==='start'&&!document.hidden)showSample(SAMPLES[turnN=(turnN+1)%SAMPLES.length],true)},4500);
-$('sampleBtn').onclick=()=>{clearInterval(turnT);const to=rnd(['s','f','t']);$('tap').textContent='한 번 더';
-  showSample({to,...draw(to),names:to==='f'?'하은, 예준, 지우':TRIO,paper:next('paper',PAPERS.map(p=>p[0])),stamp:next('stamp',STAMPS),mem:next('mem2',MEMS)},true)};
-$('demo').onclick=()=>{Object.assign(S,{id:++ids,shots:pics.map(x=>x&&{...x}),names:TRIO,to:'s',k:SAMPLES[0].k,l:SAMPLES[0].l,t:SAMPLES[0].t,mine:false,demo:true});go('write');toast('예시 사진을 넣었어요. 랜덤 뽑기를 눌러 보세요.')};
-const over=()=>S.demo||album.some(a=>a.id===S.id);
-$('goShoot').onclick=()=>{if(over())newTeam();go('shoot');if(filled()<4)camStart()};
-$('goAlbum').onclick=()=>{if(over())newTeam();openFile(-1)};
+$('sampleBtn').onclick=()=>{clearInterval(turnT);const to=rnd(['s','f','t']);
+  const x=draw(to);showSample({to,...x,stamp:rnd(STAMPS[x.k]),names:to==='f'?'하은, 예준, 지우':TRIO,paper:next('paper',PAPERS.map(p=>p[0])),mem:next('mem2',MEMS)},true)};
+/* 시험할 때 예시 사진으로 채우기. 화면에는 단추가 없다 */
+const demo=()=>{Object.assign(S,{shots:pics.map(x=>x&&{...x}),names:TRIO,to:'s',k:SAMPLES[0].k,l:SAMPLES[0].l,t:SAMPLES[0].t,mine:false,demo:true});go('write')};
+$('goShoot').onclick=()=>{go('shoot');camStart()};
 $('home').onclick=()=>go('start');
 const fsb=$('fs');if(!document.fullscreenEnabled)fsb.remove();else{fsb.onclick=()=>{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p&&p.catch(()=>toast('여기서는 전체 화면을 쓸 수 없어요'))};document.addEventListener('fullscreenchange',()=>document.fullscreenElement?face(fsb,'small','최소화'):face(fsb,'full','전체 화면'))}
 if(EMBED&&!INAPP){$('inapp').hidden=false;$('inapp').firstElementChild.textContent='미리보기로 열려 있어요. 카메라와 저장은 크롬이나 사파리에서 주소로 열어야 돼요.';$('inapp').lastElementChild.hidden=true}
@@ -1401,8 +1498,9 @@ if(INAPP){$('inapp').hidden=false;const u=location.href;
   $('copyUrl').onclick=()=>navigator.clipboard.writeText(u).then(()=>toast('주소를 복사했어요')).catch(()=>toast('주소를 복사하지 못했어요'))}
 addEventListener('resize',()=>{if(screen==='shoot'&&sel>=0)editDraw();if(screen==='write')grow();mini()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running){stopRun();ui()}});
-addEventListener('pagehide',camStop);
-self.__T={get native(){return native},S,album,fit,ITEMS,KINDS,POSES,STORIES,MEMS,sheet,zip};
+addEventListener('pagehide',()=>{camStop();qrEnd()});
+fromQR();
+self.__T={qrCells,qrDraw,get room(){return room},get got(){return got},STAMPS,stampOf,stampArt,demo,go,say,get native(){return native},S,fit,ITEMS,KINDS,POSES,STORIES,MEMS,sheet,get made(){return made}};
 }
 </script>
 </body>
