@@ -1072,7 +1072,7 @@ function sheet(cv,o=S,stamp=true){
   const txt=(t,x,mid,s,w='400',al='left')=>{c.font=w+' '+s+'px '+DOC;c.textAlign=al;c.fillText(t,x,mid+s*.36)};
   const box=(x,y,w,h,lw=1.5)=>{c.lineWidth=lw;c.strokeRect(x+lw/2,y+lw/2,w-lw,h-lw)};
   const line=(x1,y1,x2,y2)=>{c.lineWidth=1;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()};
-  txt('학교생활추억사항기록부(네컷추억부)',300,48,28,'700','center');
+  txt('학교생활추억사항기록부',300,48,28,'700','center');
   const T=112,B=821,L=26,PW=250,R=290,RW=284;
   /* 1. 사진 */
   txt('1. 사진',L,96,15,'700');
@@ -1107,7 +1107,7 @@ function sheet(cv,o=S,stamp=true){
   box(bx,837,lw+mw,37,1);line(bx+lw,837,bx+lw,874);txt(cl,bx+lw/2,855.5,16,'400','center');txt(mm,bx+lw+16,855.5,ms);
   if(stamp)putStamp(cv,o)}
 /* 글꼴은 쓴 글자만큼 나뉘어 와서, 도착하면 다시 그린다 */
-const FIXED='학교생활추억사항기록부(네컷추억부)사진인적사항성명년월일우리모두0123456789. '+Object.values(ITEMS).map(x=>x.t+x.l+x.r).join('')+Object.values(STAMPS).flat().join('');
+const FIXED='학교생활추억사항기록부사진인적사항성명년월일우리모두0123456789. '+Object.values(ITEMS).map(x=>x.t+x.l+x.r).join('')+Object.values(STAMPS).flat().join('');
 function fonts(o=S){if(!document.fonts)return Promise.resolve();const t=FIXED+o.names+o.l+o.t+o.mem+o.cls;
   return Promise.race([Promise.all(['400 34px','700 28px'].map(f=>document.fonts.load(f+' "Nanum Myeongjo"',t))).catch(()=>{}),wait(4000)])}
 /* 도장까지 쾅 찍으며 그리기 */
