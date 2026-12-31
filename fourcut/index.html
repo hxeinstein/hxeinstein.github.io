@@ -67,7 +67,6 @@ main{flex:1}
 <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5M8 10.5h5M10.5 8v5"/></symbol>
 <symbol id="i-send" viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/></symbol>
 <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z"/></symbol>
-<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.6a2.6 2.6 0 1 1 3.8 2.3c-.9.5-1.2 1-1.2 1.9M12 16.9v.1"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="i-team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 5a3.2 3.2 0 0 1 0 6M17.5 14c2.2.7 3.5 2.5 3.5 5"/></symbol>
 <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></symbol>
@@ -256,8 +255,7 @@ main{flex:1}
 #done h3{font:700 16px/1.3 var(--doc);margin-bottom:6px}
 #done .row{gap:10px}
 #gone{text-align:center;margin-top:-6px;text-wrap:balance}
-#send{min-height:58px;font-size:17px}
-#qr{min-height:58px;font-size:17px}#save,#send{white-space:nowrap;padding-left:8px;padding-right:8px}
+#outs>button{flex:1 1 0;width:auto;min-width:0;min-height:62px}#outs .ic{width:28px;height:28px}
 #qrBox{margin:auto;width:min(92vw,420px);max-height:94dvh;overflow:auto;border:2px solid var(--ink);background:#fff;color:var(--ink);padding:20px;text-align:center}
 #qrBox::backdrop{background:rgba(0,0,0,.6)}
 #qrBox h2{font:800 24px/1.3 var(--doc)}#qrCv{display:block;width:min(100%,56dvh);height:auto;margin:8px auto 0;image-rendering:pixelated}#qrCv[hidden]{display:none}
@@ -276,8 +274,7 @@ main{flex:1}
 <div class="stack">
 <div><h3>종이</h3><div id="papers" role="group" aria-label="종이 색"></div></div>
 <div><h3>도장</h3><div id="stamps"><span id="stampT" aria-live="polite"></span><button class="ib" id="stampNext" type="button" aria-label="다른 도장으로 바꾸기" title="다른 도장으로 바꾸기"><svg class="ic" aria-hidden="true"><use href="#i-turn"/></svg></button></div></div>
-<div class="row"><button class="main it" id="save" type="button"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>사진 저장</button><button class="it" id="send" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg>보내기</button><button class="ib" id="prt" type="button" aria-label="인쇄하기" title="인쇄하기" hidden><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg></button><button class="ib" id="hold" type="button" aria-label="저장이 안 되나요?" title="저장이 안 되나요?"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg></button></div>
-<button class="it" id="qr" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-qr"/></svg>QR로 받기</button>
+<div class="row" id="outs"><button class="main ib" id="save" type="button" aria-label="사진 저장" title="사진 저장"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg></button><button class="ib" id="send" type="button" aria-label="보내기" title="보내기" hidden><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button><button class="ib" id="qr" type="button" aria-label="QR로 받기" title="QR로 받기" hidden><svg class="ic" aria-hidden="true"><use href="#i-qr"/></svg></button><button class="ib" id="prt" type="button" aria-label="인쇄하기" title="인쇄하기" hidden><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg></button></div>
 <button id="turn" type="button"></button>
 <button class="it" id="end" type="button"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>홈으로</button>
 <p class="note" id="gone">홈으로 가면 사진이 바로 지워져요. 그 전에 저장하거나 받아 가 주세요.</p>
@@ -1354,7 +1351,7 @@ async function longPress(){const v=visit;await fonts();if(v!==visit)return;const
 const NOSAVE='이 앱에서는 저장할 수 없어요. 크롬이나 사파리로 열어 주세요.';
 const failOne=async e=>{toast(e&&e.code==='host_unavailable'?NOSAVE:'저장하지 못했어요. 아래 사진을 길게 눌러 보세요.');await longPress()};
 $('save').onclick=e=>busy(e.currentTarget,async()=>{
-  $('save').textContent='만드는 중';await fonts();const a=keep(),b=await a.blob;
+  await fonts();const a=keep(),b=await a.blob;
   if(inClaude){if(!dl)throw new Error('no save');await dl.save({filename:a.name,data:b})}
   else if(INAPP||EMBED){await longPress();return}
   else if(IOS&&okShare([asFile(b,a.name)]))await navigator.share({files:[asFile(b,a.name)]});
@@ -1362,7 +1359,6 @@ $('save').onclick=e=>busy(e.currentTarget,async()=>{
   if(a===made)savedSig=a.sig;toast('저장했어요')},failOne);
 $('send').onclick=e=>busy(e.currentTarget,async()=>{await fonts();const a=keep(),b=await a.blob;await navigator.share({files:[asFile(b,a.name)]});if(a===made)savedSig=a.sig},failOne);
 $('prt').onclick=async()=>{await fonts();const i=$('printImg');if(i.src)URL.revokeObjectURL(i.src);i.src=URL.createObjectURL(await keep().blob);await i.decode().catch(()=>{});print()};
-$('hold').onclick=()=>longPress();
 
 /* ---------- QR로 받기 ----------
    QR에는 주소와 열쇠만 들어 있다. 사진은 두 기기가 직접 이어진 길로 가고, 열쇠로 한 번 더 잠근다.
