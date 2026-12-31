@@ -139,6 +139,7 @@ main{flex:1}
 #slots button{border:0;padding:0;min-height:0;display:flex;flex-direction:column;font-size:13px}
 .full #view{display:none}
 /* 화면 안 카메라가 막힌 곳: 휴대폰 카메라로 한 컷씩 */
+#flip.off{visibility:hidden}
 .native #timeRow,.native #shut,.native #shootBar #flip{display:none}
 .native #shootBar{display:block}
 #album1 span{display:none}.native #album1 span{display:inline}
@@ -969,13 +970,14 @@ const ITEMS={
 const KINDS=['skill','skill','opin','dream','award','cert','book'];
 const PAPERS=[['white','흰색','#ffffff'],['black','검은색','#161616'],['pink','분홍','#f7cdd6'],['yellow','노랑','#f7e796'],['green','연두','#cfe8ba'],['sky','하늘','#cbe3f0'],['purple','보라','#ddd0f0']];
 /* 도장: 항목마다 첫 번째가 기본이고, 화살표를 누르면 같은 항목의 다른 도장이 나온다. | 에서 줄을 바꾼다 */
-const STAMPS={
-  skill:['과장|없음','기재요령|위반','추억|이수','관찰|완료','사실만|적음','정정|불가'],
-  opin:['글자 수|초과','담임도|웃음','반려|너무 웃김','누가 봐도|본인','칭찬|맞음','정정|불가'],
-  dream:['꿈은|변경 가능','생기부|마감','진로 상담|완료','미래|확정','이미|이룬 듯','응원|이수'],
-  award:['상품은|없음','전교생|인정','만장일치|통과','기재요령|위반','수상|확정','트로피|품절'],
-  cert:['평생|유효','갱신|불필요','실기|통과','재발급|불가','담임도|탐냄','발급|완료'],
-  book:['읽은 척|인정','완독|의심','독후감|면제','반납|안 함','담임도|읽음','정정|불가']};
+const STAMPS=Object.fromEntries(Object.entries({
+  skill:'과장|없음,기재요령|위반,추억|이수,관찰|완료,사실만|적음,정정|불가,특기|확인됨,재능|과다,능력|초과,발표|폭주,질문|폭발,수업 태도|전설,교과서|탈출,선생님|기억함,근거|충분,목격자|다수,증거|있음,현장|검증,실력|발각,숨은 능력|적발,연구|대상,학계|보고,사례|연구감,재현|불가,따라 하기|금지,원본|대조필,잠재력|유출,역량|넘침,집중|5분,열정|과속,호기심|무제한,손들기|상습,모둠|핵심,필기|예술,칠판|장악,실험|성공적,노력|발견,성장|확인,감탄|3회,심화|과정,특강|요청,비법|비공개,수업|주인공,활약|기록됨,끈기|검증,아이디어|과부하,수행|초월,교실|명물,탐구|중독,특기사항|더 있음',
+  opin:'글자 수|초과,담임도|웃음,반려|너무 웃김,누가 봐도|본인,칭찬|맞음,칸이|모자람,다음 장|계속,종합하면|최고,인성|확인,배려|상습,친절|과다,미소|단속,인기|실화,분위기|담당,웃음|제조,존재감|초과,우리 반|보물,반장도|동의,짝꿍|증언,전원|찬성,의견|일치,이견|없음,담임|보증,정|들었음,보내기|싫음,졸업|보류,전학|금지,복사|금지,분실|주의,취급|주의,매력|과다,긍정|전염,수다|특급,간식|나눔,인사|만렙,의리|검증,장난|허가,눈치|백단,리액션|장인,따뜻함|주의,햇살|주의,감동|주의,추천|도장,재회|희망,또 만나|요망,오래|보관,영구|보존,사랑|받음,믿고|맡김,총평|엄지척',
+  dream:'꿈은|변경 가능,생기부|마감,진로 상담|완료,미래|확정,이미|이룬 듯,응원|이수,장래|유망,꿈|접수됨,꿈|처리 중,희망|승인,진로|이상 없음,방향|맞음,길|찾는 중,경로|재탐색,우회로|있음,천천히|가도 됨,속도|무관,출발|완료,도착|예정,예약|완료,미래에서|확인,10년 뒤|개봉,사인|미리 받음,팬클럽|모집,1호 팬|담임,온 동네|놀람,세상|준비 요망,면접|통과,채용|희망,스카우트|대기,사장님|예정,월급|기대,칼퇴|기원,방학|필수,적성|발견,소질|보임,가능성|무한,한계|없음,꿈|추가 가능,두 개도|됨,중복|지원 가능,마감|없음,포기|반려,도전|허가,실패|환영,열정|충전,꽃길|예약,대박|예감,성공|예보,담임이|밀어줌',
+  award:'상품은|없음,전교생|인정,만장일치|통과,수상|확정,트로피|품절,상장|인쇄 중,부상은|박수,부상은|간식,상금은|마음,시상식|생략,레드카펫|없음,수상 소감|3분,소감|준비됨,심사위원|기립,심사|종료,경쟁자|없음,단독|후보,2관왕|도전,연속|수상,역대|최초,역대|최고,신기록|인정,기록|경신,동네|1위,우리 반|1위,복도|1위,급식실|1위,교실|챔피언,명예의|전당,금메달|급,은근히|대상,몰표|받음,재심|불가,이변|없음,이변|발생,예선|면제,본선|직행,결승|진출,우승|직감,앙코르|요청,박수|무제한,환호|허가,꽃다발|오는 중,학교의|영광,벽에|걸 것,냉장고|부착용,자랑|허가,겸손|면제,판정|번복 없음,팡파르|울림',
+  cert:'평생|유효,갱신|불필요,실기|통과,재발급|불가,담임도|탐냄,발급|완료,1급|확인,특급|승격,필기|면제,무시험|합격,한 번에|합격,실기|압도적,장롱|면허,국제|통용,교내|통용,전국|유일,정원|1명,양도|금지,대여|금지,위조|불가,원본|확인,유효기간|무한,만료|없음,자격|충분,자격|넘침,고수|인증,달인|등극,장인|인정,현장|투입 가능,실전|경험 많음,경력|인정,조기|취득,독학|취득,비결|궁금,강사|초빙,수강생|모집,이력서|한 줄,프로필|기재용,지갑|보관용,항시|휴대,손재주|검증,안전|운전,무사고|기록,연습|증거 있음,시험관|감탄,감독관|박수,만능|확인,기술|보유,숙련|확인,즉시|활용 가능',
+  book:'읽은 척|인정,완독|의심,독후감|면제,반납|안 함,담임도|읽음,표지는|읽음,목차까지|읽음,제목만|정독,그림만|정독,결말|먼저 봄,스포일러|금지,3쪽에서|멈춤,책갈피|실종,밑줄|많음,낙서|발견,냄비|받침 겸용,베개|겸용,졸음|유발,졸다가|완독,밤샘|독서,다음 권|급함,속편|요청,작가도|모름,작가|추천,사서|인정,사서도|놀람,대출|연장,대출|중독,연체|주의,예약|대기 중,신간|입고,절판|임박,베스트|셀러,필독서|지정,교과서|아님,만화책|인정,영화로|대체,줄거리|요약됨,감상문|한 줄,감명|깊음,눈물|자국 있음,여러 번|읽음,다시|읽기 권장,소리 내어|읽음,책장|장식용,도서관|단골,독서|이수,완독|기원,한 줄도|명문,책벌레|확인'
+}).map(([k,v])=>[k,v.split(',')]));
 const stampOf=o=>{const l=STAMPS[o.k]||STAMPS.opin;return l.includes(o.stamp)?o.stamp:l[0]};
 const MEMS=['함께라서 즐거운 한 해였음','다시 만나도 또 같은 반 하고 싶음','웃음 출석률 100%를 달성함','매일이 단체 사진 같았음','이 얼굴들을 오래 기억하겠음','다투고도 다음 날 또 웃었음','지각은 있어도 후회는 없음','추억 이수 시간을 모두 채움','별일 없는 날도 재미있게 보냄','1년 치 웃음을 다 써 버림','떠들썩했지만 참 따뜻했음','10년 뒤에도 할 얘기가 많음','서로의 흑역사를 잘 보관하겠음','아무 날도 아닌 날이 제일 좋았음','끝까지 한 명도 안 빠지고 웃음'];
 /* 상황 추천. POSES는 네 컷에 1년이 담기게 처음, 봄·여름, 가을·겨울, 마무리에서 하나씩 뽑고,
@@ -1149,6 +1151,20 @@ const icon=n=>{const e=document.createElementNS('http://www.w3.org/2000/svg','sv
 /* 아이콘 단추의 그림과 이름 바꾸기 */
 const face=(b,n,t)=>{b.replaceChildren(icon(n));b.title=t;b.setAttribute('aria-label',t)};
 const poseText=i=>S.mode==='free'?NTH[i]+' 번째 컷':S.poses[i][0]+': '+S.poses[i][1];
+/* 컴퓨터에는 가상 카메라나 얼굴 인식용 카메라가 함께 잡혀 있기도 하다. 진짜 카메라를 먼저 고르고, 단추로 차례로 바꾼다 */
+const PC=!matchMedia('(pointer:coarse)').matches,ODD=/platsec|virtual|가상|\bobs\b|snap camera|manycam|xsplit|droidcam|nvidia broadcast|\bIR\b|infrared/i;
+let cams=[],camId='';if(PC)try{camId=localStorage.getItem('fourcut-cam')||''}catch(e){}
+const camSize={width:{ideal:1920},height:{ideal:1440}};
+const camOpen=id=>navigator.mediaDevices.getUserMedia({video:id?{deviceId:{exact:id},...camSize}:{facingMode:facing,...camSize},audio:false});
+const idOf=s=>s.getVideoTracks()[0].getSettings().deviceId||'';
+async function camPick(){
+  if(!PC)return camOpen('');
+  let s;try{s=await camOpen(camId)}catch(e){if(!camId||e.name==='NotAllowedError')throw e;camId='';s=await camOpen('')}
+  try{cams=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='videoinput'&&x.deviceId);
+    if(!camId&&ODD.test(s.getVideoTracks()[0].label)){
+      for(const x of cams.filter(x=>x.deviceId!==idOf(s)&&!ODD.test(x.label))){const old=idOf(s);s.getTracks().forEach(t=>t.stop());try{s=await camOpen(x.deviceId);break}catch(e){s=await camOpen(old)}}}
+  }catch(e){if(s.getVideoTracks()[0].readyState!=='live')throw e}
+  return s}
 async function camStart(again){
   camStop();const my=camN;
   if(native&&again!==true){ui();return}
@@ -1158,7 +1174,7 @@ async function camStart(again){
   /* 앱에 따라 대답이 아예 안 오기도 한다. 8초 뒤에는 다른 방법을 보여 주고, 늦게라도 켜지면 그대로 쓴다 */
   const slow=setTimeout(()=>{if(my===camN&&!stream)camFail('slow')},8000);
   try{
-    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1920},height:{ideal:1440}},audio:false});
+    const s=await camPick();
     if(my!==camN||screen!=='shoot'){s.getTracks().forEach(t=>t.stop());return}
     native=false;stream=s;video.srcObject=s;await video.play().catch(()=>{});
     const f=s.getVideoTracks()[0].getSettings().facingMode;video.classList.toggle('mir',f?f!=='environment':facing==='user');
@@ -1209,6 +1225,7 @@ function ui(){
   document.querySelectorAll('#mode button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.m===S.mode);b.disabled=running});$('again').hidden=!full;
   $('cam0').hidden=!!stream||!!ed;video.hidden=!!ed;
   $('shut').textContent=running?'보류':'기록';
+  $('flip').classList.toggle('off',PC&&cams.length<2);if(PC)$('flip').title='다른 카메라로 바꾸기',$('flip').setAttribute('aria-label','다른 카메라로 바꾸기');
   $('flip').disabled=$('pose').disabled=$('album1').disabled=running;
   $('shoot').classList.toggle('native',native);
   if(native)$('camMsg').textContent=HERE?(n?'넣었어요! 다음 사진도 넣어 주세요.':'여기서는 카메라 화면을 바로 보여 줄 수 없어요. 찍어 둔 사진을 넣어 주세요.'):n?'찍었어요! 다음 컷도 찍어 주세요.':'카메라가 막혀 있어요. 휴대폰 카메라로 한 컷씩 찍어 주세요.';
@@ -1251,7 +1268,12 @@ document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{S.mode=b.dat
 $('again').onclick=()=>{const old={shots:S.shots,poses:S.poses};S.shots=[null,null,null,null];newPoses();pick(-1);camStart();toast('네 컷을 비웠어요','되돌리기',()=>{Object.assign(S,old);camStop();pick(-1)})};
 $('shut').onclick=shootAll;$('camOn').onclick=()=>native?openCam(S.shots.findIndex(x=>!x)):camStart();
 $('retry').onclick=()=>camStart(true);
-$('flip').onclick=()=>{facing=facing==='user'?'environment':'user';camStart()};
+$('flip').onclick=async()=>{
+  if(!PC){facing=facing==='user'?'environment':'user';camStart();return}
+  if(cams.length<2)return;
+  const now=stream?idOf(stream):camId,x=cams[(cams.findIndex(c=>c.deviceId===now)+1)%cams.length];
+  camId=x.deviceId;try{localStorage.setItem('fourcut-cam',camId)}catch(e){}
+  await camStart();if(stream)toast('카메라: '+(x.label.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)$/i,'')||'이름 없음'))};
 $('snd').onclick=()=>{S.sound=!S.sound;face($('snd'),S.sound?'on':'off',S.sound?'소리 끄기':'소리 켜기');toast(S.sound?'소리를 켰어요':'소리를 껐어요')};
 const timers=()=>document.querySelectorAll('#timer button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.t===S.timer));
 document.querySelectorAll('#timer button').forEach(b=>b.onclick=()=>{S.timer=+b.dataset.t;timers()});timers();
@@ -1496,7 +1518,7 @@ addEventListener('resize',()=>{if(screen==='shoot'&&sel>=0)editDraw();if(screen=
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running){stopRun();ui()}});
 addEventListener('pagehide',()=>{camStop();qrEnd()});
 fromQR();
-self.__T={qrCells,qrDraw,get room(){return room},get got(){return got},STAMPS,stampOf,stampArt,demo,go,say,get native(){return native},S,fit,ITEMS,KINDS,POSES,STORIES,MEMS,sheet,get made(){return made}};
+self.__T={get stream(){return stream},get cams(){return cams},qrCells,qrDraw,get room(){return room},get got(){return got},STAMPS,stampOf,stampArt,demo,go,say,get native(){return native},S,fit,ITEMS,KINDS,POSES,STORIES,MEMS,sheet,get made(){return made}};
 }
 </script>
 </body>
